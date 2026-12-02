@@ -322,7 +322,7 @@ $('st').onclick=()=>{me.status=me.status==='Available'?'Busy':'Available';$('stt
 $('stdot').style.background='#3ddc97';renderPanel();
 const EMO=['👋','😂','👍','❤️','🎉'];
 /* ---------- Networking: same-device (BroadcastChannel) + internet P2P ---------- */
-const APP_ID='virtual-office-CHANGE-ME-9f3k';   // change this to your own unique name
+const APP_ID='virtual-office-BUILT-9f3k';   // change this to your own unique name
 const ROOM=(location.hash.slice(1)||'main').replace(/[^\w-]/g,'').slice(0,30)||'main';
 const UID=Math.random().toString(36).slice(2,10);
 let bc=null,sendFns=[],p2pOn=false,lastSent='',lastTs=0;
