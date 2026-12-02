@@ -45,6 +45,18 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
 .sw[aria-checked="true"]{border-color:var(--text)}
 #go{width:100%;font:inherit;font-weight:600;font-size:15px;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.bar button[hidden]{display:none}
+#tiles{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 14px);display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 200px);overflow:auto}
+.tile{position:relative;width:176px;height:132px;border-radius:12px;overflow:hidden;background:#0f1420;border:2px solid rgba(255,255,255,.12);flex:none}
+.tile.self{width:128px;height:96px}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.self video{transform:scaleX(-1)}
+.tile .ph{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;color:var(--pmuted);font-size:11px;padding:0 8px}
+.tile .ph b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#0d1220}
+.tile .nm{position:absolute;left:8px;bottom:7px;font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.tile .mu{position:absolute;top:7px;right:7px;background:rgba(220,60,60,.92);color:#fff;font-size:11px;border-radius:8px;padding:2px 7px}
+.tile .mu[hidden]{display:none}
+@media (max-width:640px){.tile{width:128px;height:96px}.tile.self{width:96px;height:72px}}
 #ia{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 68px);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
 #ia.on{opacity:1}
 @media (max-width:640px){#near{width:180px;top:calc(env(safe-area-inset-top,0px) + 64px)}#mm{width:140px;height:88px}.bar .hint{display:none}.brand small{display:none}}
@@ -55,8 +67,9 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 <div class="brand"><b>Our Office</b><small id="cnt"></small></div>
 <div class="chip" id="room"></div>
 <aside class="panel" id="near" aria-live="polite"></aside>
+<div id="tiles"></div>
 <canvas id="mm" width="384" height="240"></canvas>
-<div class="bar"><span class="hint">Move with WASD, interact with E, react with keys 1 to 5</span><button id="st" type="button"><span class="dot" id="stdot"></span><span id="sttx">Available</span></button></div>
+<div class="bar"><span class="hint">Move with WASD, interact with E, react with keys 1 to 5</span><button id="mediaBtn" type="button">Turn on mic and camera</button><button id="mic" type="button" hidden><span class="dot" id="micdot"></span><span id="mictx">Mic on</span></button><button id="cam" type="button" hidden><span class="dot" id="camdot"></span><span id="camtx">Camera on</span></button><button id="st" type="button"><span class="dot" id="stdot"></span><span id="sttx">Available</span></button></div>
 
 <div id="join">
   <div class="card">
@@ -309,18 +322,18 @@ $('st').onclick=()=>{me.status=me.status==='Available'?'Busy':'Available';$('stt
 $('stdot').style.background='#3ddc97';renderPanel();
 const EMO=['👋','😂','👍','❤️','🎉'];
 /* ---------- Networking: same-device (BroadcastChannel) + internet P2P ---------- */
-const APP_ID='virtual-office-BUILT-9f3k';   // change this to your own unique name
+const APP_ID='virtual-office-CHANGE-ME-9f3k';   // change this to your own unique name
 const ROOM=(location.hash.slice(1)||'main').replace(/[^\w-]/g,'').slice(0,30)||'main';
 const UID=Math.random().toString(36).slice(2,10);
 let bc=null,sendFns=[],p2pOn=false,lastSent='',lastTs=0;
-function snap(){return{u:UID,name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,status:me.status}}
+function snap(){return{u:UID,name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,status:me.status,mic:media.mic,cam:media.cam}}
 function netLabel(){$('cnt').textContent=(npcs.length+1)+' online '+(p2pOn?'(P2P)':'(this device only)')}
 function onState(d){
   if(!d||d.u===UID||typeof d.u!=='string')return;
   let n=npcs.find(q=>q.id===d.u);
   if(!n){n={id:d.u,x:+d.x||0,y:+d.y||0,moving:false,remote:true};npcs.push(n)}
   n.name=String(d.name||'Guest').slice(0,14);n.color=/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#6cc7ff';
-  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=d.status==='Busy'?'Busy':'Available';n.seen=Date.now();
+  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=d.status==='Busy'?'Busy':'Available';n.mic=!!d.mic;n.cam=!!d.cam;n.seen=Date.now();
 }
 function onEmote(d){if(!d||d.u===UID)return;const n=npcs.find(q=>q.id===d.u);if(n&&d.i>=0&&d.i<5)n.emo={e:EMO[d.i],t:performance.now()/1000}}
 function onBye(d){if(!d)return;const i=npcs.findIndex(q=>q.id===d.u);if(i>=0)npcs.splice(i,1)}
@@ -347,7 +360,7 @@ function startP2P(){
       const room=join({appId:APP_ID},ROOM);
       const [sS,gS]=room.makeAction('state'),[sE,gE]=room.makeAction('emote'),[sB,gB]=room.makeAction('bye');
       sendFns.push({state:d=>sS(d),emote:d=>sE(d),bye:d=>sB(d)});
-      gS(d=>{onState(d);p2pOn=true});gE(onEmote);gB(onBye);
+      gS((d,id)=>{onState(d);p2pOn=true;mapPeer(name,id,d)});p2pRooms[name]=room;room.onPeerStream((st,id)=>gotStream(name,id,st));room.onPeerLeave(id=>lostPeer(name,id));gE(onEmote);gB(onBye);
       room.onPeerJoin(id=>{console.log('peer connected via',name,id);sS(snap(),id)});
       console.log('joined room via',name);
     }catch(e){console.warn('P2P join failed',name,e)}
@@ -370,6 +383,68 @@ function drawCat(e,t){
   ctx.fillStyle='#1c1624';ctx.fillRect(hx-3+f,hy-2,1.6,2.2);ctx.fillRect(hx+1.5+f,hy-2,1.6,2.2);
   ctx.fillStyle='#ff9bb0';ctx.fillRect(hx-.6+f,hy+1,1.6,1.2);
 }
+/* ---------- Voice and video (proximity) ---------- */
+const media={stream:null,mic:false,cam:false};
+const p2pRooms={},peerMap={},routes={},streams={},pending={};
+function say(m){ia.className='on';ia.textContent=m;toastT=3.6}
+function mapPeer(name,id,d){
+  if(!d||typeof d.u!=='string')return;
+  const key=name+':'+id;peerMap[key]=d.u;
+  if(pending[key]){streams[d.u]=pending[key];delete pending[key]}
+  if(!routes[d.u]){routes[d.u]={name,id};if(media.stream)sendMedia(d.u)}   /* send media over one connection only */
+}
+function sendMedia(uid){const r=routes[uid],pr=r&&p2pRooms[r.name];if(pr&&media.stream){try{pr.addStream(media.stream,r.id)}catch(e){console.warn('addStream failed',e)}}}
+function gotStream(name,id,st){const key=name+':'+id,uid=peerMap[key];if(uid)streams[uid]=st;else pending[key]=st}
+function lostPeer(name,id){
+  const key=name+':'+id,uid=peerMap[key];delete peerMap[key];delete pending[key];
+  if(uid&&routes[uid]&&routes[uid].name===name&&routes[uid].id===id){delete routes[uid];delete streams[uid]}
+}
+function syncBtns(){
+  $('mictx').textContent=media.mic?'Mic on':'Mic off';$('micdot').style.background=media.mic?'#3ddc97':'#ff6b6b';
+  $('camtx').textContent=media.cam?'Camera on':'Camera off';$('camdot').style.background=media.cam?'#3ddc97':'#ff6b6b';
+  lastSent='';
+}
+async function enableMedia(){
+  if(media.stream)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('Mic and camera need a secure (HTTPS) page');return}
+  let st=null;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{width:{ideal:320},height:{ideal:240},frameRate:{ideal:15}}})}
+  catch(e){
+    try{st=await navigator.mediaDevices.getUserMedia({audio:true});say('Camera unavailable, joined with audio only')}
+    catch(e2){say('Mic blocked. Allow access from the address bar, then try again');return}
+  }
+  media.stream=st;media.mic=st.getAudioTracks().length>0;media.cam=st.getVideoTracks().length>0;
+  $('mediaBtn').hidden=true;$('mic').hidden=false;$('cam').hidden=!media.cam;
+  syncBtns();Object.keys(routes).forEach(sendMedia);
+}
+$('mediaBtn').onclick=enableMedia;
+$('mic').onclick=()=>{if(!media.stream)return;media.mic=!media.mic;media.stream.getAudioTracks().forEach(t=>t.enabled=media.mic);syncBtns()};
+$('cam').onclick=()=>{if(!media.stream)return;media.cam=!media.cam;media.stream.getVideoTracks().forEach(t=>t.enabled=media.cam);syncBtns()};
+const tileEls=new Map();
+function tileFor(id,self){
+  let t=tileEls.get(id);if(t)return t;
+  const el=document.createElement('div');el.className='tile'+(self?' self':'');
+  el.innerHTML='<video autoplay playsinline></video><div class="ph"><b></b><span></span></div><div class="nm"></div><div class="mu" hidden>Muted</div>';
+  t={el,v:el.querySelector('video'),ph:el.querySelector('.ph'),av:el.querySelector('b'),sub:el.querySelector('.ph span'),nm:el.querySelector('.nm'),mu:el.querySelector('.mu')};
+  if(self)t.v.muted=true;
+  $('tiles').appendChild(el);tileEls.set(id,t);return t;
+}
+function setTile(t,o){
+  if(o.stream&&t.v.srcObject!==o.stream)t.v.srcObject=o.stream;
+  const showV=!!(o.stream&&o.cam);
+  t.v.style.opacity=showV?1:0;t.ph.style.display=showV?'none':'grid';
+  t.av.textContent=(o.name||'?')[0];t.av.style.background=o.color;
+  t.sub.textContent=o.stream?'':(p2pOn?'Connecting...':'No P2P link yet. Voice and video need the (P2P) label at the top');
+  t.nm.textContent=o.name;t.mu.hidden=!!o.mic;
+  if(!o.self&&o.stream)t.v.volume=Math.max(.15,Math.min(1,1-(o.dist-70)/(R-70)));
+}
+function updateTiles(){
+  const want=new Set();
+  if(media.stream){want.add('self');setTile(tileFor('self',true),{name:'You',color:me.color,stream:media.stream,cam:media.cam,mic:media.mic,self:true})}
+  for(const n of nearList){want.add(n.id);setTile(tileFor(n.id,false),{name:n.name,color:n.color,stream:streams[n.id],cam:n.cam,mic:n.mic,dist:Math.hypot(n.x-me.x,n.y-me.y)})}
+  for(const [id,t] of [...tileEls])if(!want.has(id)){t.v.srcObject=null;t.el.remove();tileEls.delete(id)}
+}
+setInterval(()=>{if(joined)updateTiles()},250);
 const ia=document.createElement('div');ia.id='ia';document.body.appendChild(ia);
 let iaObj=null,toastT=0;
 function updateIa(dt){
