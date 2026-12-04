@@ -64,6 +64,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
 .foot{display:flex;gap:10px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
 .foot .ghost{width:auto;margin:0;padding:12px 20px}.foot #go{width:auto;flex:1}
+#cfgWarn{background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.5);color:var(--text);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:14px;word-break:break-all}
 #idErr{color:#e5484d;font-size:13px;min-height:20px;margin:-6px 0 8px}
 #who option{color:#111;background:#fff}
 .orow[hidden]{display:none}
@@ -137,6 +138,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
     <section id="stepId">
       <h1>Welcome to the office</h1>
       <p>Choose who you are and you will land at your own desk.</p>
+      <div id="cfgWarn" role="alert" hidden></div>
       <label for="who">I am</label>
       <select id="who"></select>
       <div id="guestRow" hidden><label for="nm">Your name</label><input id="nm" maxlength="20" placeholder="Your name" autocomplete="off"></div>
@@ -599,6 +601,7 @@ setTimeout(()=>{
   who.add(new Option('Choose your name...',''));EMPLOYEES.forEach((n,k)=>who.add(new Option(n,String(k))));who.add(new Option('Someone else (guest)','guest'));
   TABS.forEach((t,k)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('role','tab');b.onclick=()=>showTab(k);$('tabs').appendChild(b)});showTab(0);
   try{const n=localStorage.getItem('vo-name');if(n){const k=EMPLOYEES.findIndex(e=>e.toLowerCase()===n.toLowerCase());if(k>=0){who.value=String(k);$('nm').value=EMPLOYEES[k]}else{who.value='guest';$('guestRow').hidden=false;$('nm').value=n}}}catch(e){}
+  if(!window.VO_CONFIG){const w=$('cfgWarn');w.hidden=false;w.textContent='Settings file not found. Your keys and team names are not loaded, so teammates on other networks will not see you. Make sure config.js is uploaded next to index.html. Expected at: '+new URL('config.js',location.href).href}
   $('tcrow').hidden=!DRIVE_URL;try{const c=localStorage.getItem('vo-code');if(c)$('tc').value=c}catch(e){}
   syncOpts();
 },0);
@@ -927,7 +930,7 @@ function updateDiag(){
   const el=$('diag'),peers=npcs.filter(n=>n.remote).length,direct=npcs.filter(n=>n.remote&&routes[n.id]).length,auto=joined&&(peers===0||(media.stream&&direct<peers))&&Date.now()-startedAt>10000;
   el.hidden=!(diagOpen||auto);if(el.hidden)return;
   const links=Object.keys(peerCnt).map(k=>k+' '+peerCnt[k]).join(', ')||'none loaded';
-  const hubTxt='Settings file (config.js): '+(window.VO_CONFIG?'found':'NOT FOUND, upload it next to index.html')+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
+  const hubTxt='Settings file (config.js): '+(window.VO_CONFIG?'found':'NOT FOUND. Open '+new URL('config.js',location.href).href+' in your browser: it must show text, not a 404. If it does not, the file is missing, misnamed (for example config.js.txt) or in another folder')+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
   el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed.';
 }
 $('cnt').onclick=()=>{diagOpen=!diagOpen;updateDiag()};
