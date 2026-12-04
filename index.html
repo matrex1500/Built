@@ -65,6 +65,13 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .foot{display:flex;gap:10px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
 .foot .ghost{width:auto;margin:0;padding:12px 20px}.foot #go{width:auto;flex:1}
 #cfgWarn{background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.5);color:var(--text);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:14px;word-break:break-all}
+#setup{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,14,22,.72);backdrop-filter:blur(6px);padding:16px;z-index:20}
+#setup[hidden]{display:none}
+.fld{display:block;width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);margin-bottom:14px}
+#setup label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+#sMsg{min-height:20px;font-size:13px;margin-bottom:10px;color:var(--muted)}#sMsg.err{color:#e5484d}
+.linkb{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer}
+#cfgWarn button{font:inherit;font-weight:600;margin-top:8px;padding:6px 12px;border-radius:8px;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 #idErr{color:#e5484d;font-size:13px;min-height:20px;margin:-6px 0 8px}
 #who option{color:#111;background:#fff}
 .orow[hidden]{display:none}
@@ -145,6 +152,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
       <div id="tcrow" hidden><label for="tc">Team code (for shared Drive files)</label><input id="tc" type="password" maxlength="40" placeholder="Ask your admin" autocomplete="off"></div>
       <div id="idErr" role="alert"></div>
       <button id="next" type="button">Continue</button>
+      <button id="openSetup" type="button" class="linkb">Admin setup</button>
     </section>
     <section id="stepLook" hidden>
       <h1>Choose your look</h1>
@@ -157,6 +165,27 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
   </div>
 </div>
 
+<div id="setup" hidden>
+  <div class="card ed">
+    <h1>Office setup (admin)</h1>
+    <p>Fill this once, press Save, then copy the invite link and send it to your team. Opening the link sets everything up on their device, no files needed.</p>
+    <label for="sAid">Office name (letters, numbers, dashes; the same for everyone)</label>
+    <input class="fld" id="sAid" maxlength="60" placeholder="e.g. built-office-4821" autocomplete="off">
+    <label for="sSu">Supabase project URL</label>
+    <input class="fld" id="sSu" placeholder="https://xxxx.supabase.co" autocomplete="off">
+    <label for="sSk">Supabase anon / publishable key (public key only)</label>
+    <input class="fld" id="sSk" autocomplete="off">
+    <label for="sTu">TURN link from Metered (optional, for voice and video)</label>
+    <input class="fld" id="sTu" placeholder="https://yourapp.metered.live/api/v1/turn/credentials?apiKey=..." autocomplete="off">
+    <label for="sDu">Google Drive script URL (optional)</label>
+    <input class="fld" id="sDu" autocomplete="off">
+    <label for="sEm">Employees, one per line (the first 8 get a desk each)</label>
+    <textarea class="fld" id="sEm" rows="6"></textarea>
+    <div id="sMsg" role="alert"></div>
+    <input class="fld" id="sOut" readonly hidden aria-label="Invite link">
+    <div class="foot"><button id="sCancel" type="button" class="ghost">Cancel</button><button id="sLink" type="button" class="ghost">Copy invite link</button><button id="sSave" type="button">Save on this device</button></div>
+  </div>
+</div>
 <script src="config.js"></script>
 <script>
 /* Trystero 0.21.5 + supabase-js (MIT), bundled inline so no CDN is needed */
@@ -198,7 +227,28 @@ ${v}`}var H=class extends Error{constructor({message:e,code:r,cause:n,name:s}){v
 </script>
 <script>
 /* ============ Settings live in config.js (next to this file). Do not edit here. ============ */
-const CFG=window.VO_CONFIG||{};
+function cleanCfg(o){
+  const r={};if(!o||typeof o!=='object')return r;
+  const str=(k,re)=>{if(typeof o[k]==='string'&&o[k].trim()&&o[k].length<700&&(!re||re.test(o[k].trim())))r[k]=o[k].trim()};
+  str('APP_ID',/^[\w-]{4,60}$/);str('SUPABASE_URL',/^https:\/\/\S+$/);str('SUPABASE_KEY');str('TURN_API_URL',/^https:\/\/\S+$/);str('DRIVE_URL',/^https:\/\/\S+$/);
+  if(Array.isArray(o.EMPLOYEES)){const e=o.EMPLOYEES.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,20)).slice(0,40);if(e.length)r.EMPLOYEES=e}
+  return r;
+}
+let CFG_SRC='none';
+const CFG=(()=>{
+  let saved={};
+  try{saved=cleanCfg(JSON.parse(localStorage.getItem('vo-cfg')||'{}'))}catch(e){}
+  try{
+    const q=new URLSearchParams(location.search).get('cfg');
+    if(q){let b=q.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+      const j=cleanCfg(JSON.parse(decodeURIComponent(escape(atob(b)))));
+      if(Object.keys(j).length){saved=j;try{localStorage.setItem('vo-cfg',JSON.stringify(j))}catch(e){}}
+      history.replaceState(null,'',location.pathname+location.hash)}
+  }catch(e){}
+  const file=cleanCfg(window.VO_CONFIG);
+  if(Object.keys(saved).length)CFG_SRC='saved';else if(Object.keys(file).length)CFG_SRC='file';
+  return Object.assign({},file,saved);
+})();
 const EMPLOYEES=CFG.EMPLOYEES||['Ahmed Hassan','Sara Ali','Karim Mostafa','Mona Adel','Youssef Samir','Huda Nabil','Omar Khaled','Nour Ibrahim']; // one name per desk, in order (top row left to right, then bottom row)
 const DRIVE_URL=CFG.DRIVE_URL||'';   // paste your Google Apps Script web app URL here to save files to Google Drive
 let TEAM='';
@@ -206,7 +256,7 @@ let TEAM='';
 // Presence, movement, chat and emotes go through it, so people on different networks always see each other.
 const SUPABASE_URL=CFG.SUPABASE_URL||'';   // e.g. https://abcdxyz.supabase.co
 const SUPABASE_KEY=CFG.SUPABASE_KEY||'';   // the anon / publishable key from Project Settings > API
-const ICE_SERVERS=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}].concat(CFG.ICE_SERVERS||[]);
+const ICE_SERVERS=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}].concat((window.VO_CONFIG&&window.VO_CONFIG.ICE_SERVERS)||[]);
 // For people behind strict office networks add a TURN server here, e.g.
 // {urls:'turn:YOUR_HOST:443?transport=tcp',username:'USER',credential:'PASS'}
 const peerCnt={};
@@ -601,7 +651,7 @@ setTimeout(()=>{
   who.add(new Option('Choose your name...',''));EMPLOYEES.forEach((n,k)=>who.add(new Option(n,String(k))));who.add(new Option('Someone else (guest)','guest'));
   TABS.forEach((t,k)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('role','tab');b.onclick=()=>showTab(k);$('tabs').appendChild(b)});showTab(0);
   try{const n=localStorage.getItem('vo-name');if(n){const k=EMPLOYEES.findIndex(e=>e.toLowerCase()===n.toLowerCase());if(k>=0){who.value=String(k);$('nm').value=EMPLOYEES[k]}else{who.value='guest';$('guestRow').hidden=false;$('nm').value=n}}}catch(e){}
-  if(!window.VO_CONFIG){const w=$('cfgWarn');w.hidden=false;w.textContent='Settings file not found. Your keys and team names are not loaded, so teammates on other networks will not see you. Make sure config.js is uploaded next to index.html. Expected at: '+new URL('config.js',location.href).href}
+  if(!(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY)){const w=$('cfgWarn');w.hidden=false;w.textContent='This office is not set up on this device yet, so teammates on other networks will not see you. Open the invite link your admin sent you. If you are the admin, press Admin setup below.'}
   $('tcrow').hidden=!DRIVE_URL;try{const c=localStorage.getItem('vo-code');if(c)$('tc').value=c}catch(e){}
   syncOpts();
 },0);
@@ -930,10 +980,48 @@ function updateDiag(){
   const el=$('diag'),peers=npcs.filter(n=>n.remote).length,direct=npcs.filter(n=>n.remote&&routes[n.id]).length,auto=joined&&(peers===0||(media.stream&&direct<peers))&&Date.now()-startedAt>10000;
   el.hidden=!(diagOpen||auto);if(el.hidden)return;
   const links=Object.keys(peerCnt).map(k=>k+' '+peerCnt[k]).join(', ')||'none loaded';
-  const hubTxt='Settings file (config.js): '+(window.VO_CONFIG?'found':'NOT FOUND. Open '+new URL('config.js',location.href).href+' in your browser: it must show text, not a 404. If it does not, the file is missing, misnamed (for example config.js.txt) or in another folder')+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
+  const hubTxt='Settings: '+settingsText()+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
   el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed.';
 }
 $('cnt').onclick=()=>{diagOpen=!diagOpen;updateDiag()};
+/* ---------- Admin setup, invite link, config.js probe ---------- */
+let cfgProbe='';
+if(CFG_SRC==='none'&&typeof fetch==='function'){
+  fetch('config.js',{cache:'no-store'}).then(r=>{
+    if(!r.ok){cfgProbe='config.js answered '+r.status+', so it is not uploaded there';return}
+    return r.text().then(t=>{try{new Function(t);cfgProbe='config.js exists but did not apply (blocked or cached)'}catch(e){cfgProbe='config.js exists but has a typing mistake: '+e.message}});
+  }).catch(()=>{cfgProbe='could not check config.js'});
+}
+function settingsText(){
+  if(CFG_SRC==='saved')return 'loaded from this device (Admin setup or invite link)';
+  if(CFG_SRC==='file')return 'loaded from config.js';
+  return 'NOT LOADED ('+(cfgProbe||'checking config.js')+'). Use Admin setup, or open the invite link from your admin';
+}
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function readSetup(){
+  return cleanCfg({APP_ID:$('sAid').value,SUPABASE_URL:$('sSu').value,SUPABASE_KEY:$('sSk').value,TURN_API_URL:$('sTu').value,DRIVE_URL:$('sDu').value,EMPLOYEES:$('sEm').value.split(/\r?\n/)});
+}
+function checkSetup(){
+  const c=readSetup(),m=[];
+  if(!c.APP_ID)m.push('Office name must be 4 to 60 letters, numbers or dashes');
+  if($('sSu').value.trim()&&!c.SUPABASE_URL)m.push('The Supabase URL must start with https://');
+  if(!!c.SUPABASE_URL!==!!$('sSk').value.trim())m.push('Fill both the Supabase URL and the key');
+  if($('sTu').value.trim()&&!c.TURN_API_URL)m.push('The TURN link must start with https://');
+  if($('sDu').value.trim()&&!c.DRIVE_URL)m.push('The Drive script URL must start with https://');
+  return {c,m};
+}
+function sayS(t,err){const e=$('sMsg');e.textContent=t;e.className=err?'err':''}
+function openSetup(){
+  $('sAid').value=CFG.APP_ID||'';$('sSu').value=CFG.SUPABASE_URL||'';$('sSk').value=CFG.SUPABASE_KEY||'';$('sTu').value=CFG.TURN_API_URL||'';$('sDu').value=CFG.DRIVE_URL||'';
+  $('sEm').value=(CFG.EMPLOYEES||EMPLOYEES).join('\n');$('sOut').hidden=true;sayS('');$('setup').hidden=false;
+}
+$('openSetup').onclick=openSetup;$('sCancel').onclick=()=>{$('setup').hidden=true};
+$('sSave').onclick=()=>{const r=checkSetup();if(r.m.length){sayS(r.m.join('. '),true);return}try{localStorage.setItem('vo-cfg',JSON.stringify(r.c))}catch(e){sayS('This browser blocks saving. Use the invite link instead.',true);return}sayS('Saved. Reloading...');setTimeout(()=>location.reload(),300)};
+$('sLink').onclick=()=>{
+  const r=checkSetup();if(r.m.length){sayS(r.m.join('. '),true);return}
+  const link=location.origin+location.pathname+'?cfg='+b64e(r.c);$('sOut').value=link;$('sOut').hidden=false;$('sOut').select();
+  try{navigator.clipboard.writeText(link).then(()=>sayS('Invite link copied. Send it to your team.'),()=>sayS('Copy the link shown above and send it to your team.'))}catch(e){sayS('Copy the link shown above and send it to your team.')}
+};
 const ia=document.createElement('div');ia.id='ia';document.body.appendChild(ia);
 let iaObj=null,toastT=0;
 function updateIa(dt){
