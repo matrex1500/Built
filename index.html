@@ -119,7 +119,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .tile .mu{position:absolute;top:7px;right:7px;background:rgba(220,60,60,.92);color:#fff;font-size:11px;border-radius:8px;padding:2px 7px}
 .tile .mu[hidden]{display:none}
 @media (max-width:640px){.tile{width:168px;height:95px}.tile.self{width:112px;height:63px}}
-#ia{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 68px);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+#ia{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 68px);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:normal;max-width:min(560px,92vw);text-align:center}
 #ia.on{opacity:1}
 @media (max-width:640px){#near{width:180px;top:calc(env(safe-area-inset-top,0px) + 64px)}#mm{width:140px;height:88px}.bar .hint{display:none}.brand small{display:none}}
 </style>
@@ -138,7 +138,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
   <input type="file" id="fi" hidden>
 </aside>
 <canvas id="mm" width="384" height="240"></canvas>
-<div class="bar"><span class="hint">WASD to move, E to interact, 1 to 5 to react, Enter to chat</span><button id="mediaBtn" type="button">Turn on mic and camera</button><button id="mic" type="button" hidden><span class="dot" id="micdot"></span><span id="mictx">Mic on</span></button><button id="cam" type="button" hidden><span class="dot" id="camdot"></span><span id="camtx">Camera on</span></button><select id="vq" hidden aria-label="Video quality"><option value="hd">HD 720p</option><option value="sd">480p</option><option value="low">Data saver</option></select><button id="avBtn" type="button">Avatar</button><button id="chatBtn" type="button">Chat<span id="unread" hidden>0</span></button><button id="st" type="button"><span class="dot" id="stdot"></span><span id="sttx">Available</span></button></div>
+<div class="bar"><span class="hint">WASD to move, E to interact, 1 to 5 to react, Enter to chat</span><button id="mediaBtn" type="button">Turn on mic and camera</button><button id="mic" type="button" hidden><span class="dot" id="micdot"></span><span id="mictx">Mic on</span></button><button id="cam" type="button" hidden><span class="dot" id="camdot"></span><span id="camtx">Camera on</span></button><select id="vq" hidden aria-label="Video quality"><option value="hd">HD 720p</option><option value="sd" selected>480p</option><option value="low">Data saver</option></select><button id="avBtn" type="button">Avatar</button><button id="chatBtn" type="button">Chat<span id="unread" hidden>0</span></button><button id="st" type="button"><span class="dot" id="stdot"></span><span id="sttx">Available</span></button></div>
 
 <div id="join">
   <div class="card ed">
@@ -179,6 +179,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
     <input class="fld" id="sTu" placeholder="https://yourapp.metered.live/api/v1/turn/credentials?apiKey=..." autocomplete="off">
     <label for="sDu">Google Drive script URL (optional)</label>
     <input class="fld" id="sDu" autocomplete="off">
+    <button type="button" id="sDt" class="ghost" style="width:auto;margin:-6px 0 14px;padding:7px 14px">Test Drive link</button>
     <label for="sEm">Employees, one per line (the first 8 get a desk each)</label>
     <textarea class="fld" id="sEm" rows="6"></textarea>
     <div id="sMsg" role="alert"></div>
@@ -265,7 +266,7 @@ const peerCnt={};
 const TURN_API_URL=CFG.TURN_API_URL||'';
 let turnNote='';          // team code, typed by each person at login (never write it here)
 /* ============================================ */
-const T=32,W=48,H=30,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let ctx;const T=32,W=48,H=30,cv=document.getElementById('c');ctx=cv.getContext('2d');
 let vw,vh,dpr,zoom=1.2;
 function resize(){dpr=window.devicePixelRatio||1;vw=innerWidth;vh=innerHeight;cv.width=vw*dpr;cv.height=vh*dpr;cv.style.width=vw+'px';cv.style.height=vh+'px';zoom=Math.max(.75,Math.min(1.35,vw/1050))}
 addEventListener('resize',resize);resize();
@@ -373,6 +374,17 @@ function updateRoom(){const r=roomAt(me.x,me.y);if(r.id!==lastRoom){lastRoom=r.i
 /* ---------- Drawing ---------- */
 const cam={x:0,y:0};
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+let wCv=null,wCtx=null,wAt=0,wS=0,fps=0,fpsN=0,fpsT=0;
+function drawStatic(){
+  const S=Math.min(2,Math.max(1,dpr*zoom)),now=performance.now();
+  if(!wCv||Math.abs(S-wS)>.01||now-wAt>250){
+    if(!wCv||Math.abs(S-wS)>.01){wCv=document.createElement('canvas');wCv.width=Math.round(W*T*S);wCv.height=Math.round(H*T*S);wCtx=wCv.getContext('2d');wS=S}
+    const main=ctx;ctx=wCtx;ctx.setTransform(S,0,0,S,0,0);ctx.clearRect(0,0,W*T,H*T);
+    try{drawFloor();drawWalls();drawFurn()}finally{ctx=main}
+    wAt=now;
+  }
+  ctx.drawImage(wCv,0,0,W*T,H*T);
+}
 function drawFloor(){
   for(const r of rooms){
     ctx.fillStyle=r.c;ctx.fillRect(r.x*T,r.y*T,r.w*T,r.h*T);
@@ -568,7 +580,7 @@ function avatar(e,t,near){
 }
 let last=performance.now(),camInit=false;
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
+  const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;fpsN++;if(now-fpsT>=1000){fps=fpsN;fpsN=0;fpsT=now}
   if(joined){stepMe(dt);updateIa(dt)}stepNpc(cat,dt);npcs.forEach(n=>{stepNpc(n,dt);if(!n.remote&&Math.random()<dt/22)n.emo={e:EMO[Math.floor(Math.random()*5)],t:t}});
   const tx=me.x-vw/2/zoom,ty=me.y-vh/2/zoom;
   if(!camInit){cam.x=tx;cam.y=ty;camInit=true}else{const k=1-Math.pow(.0004,dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k}
@@ -577,7 +589,7 @@ function frame(now){
   if(maxY>0)cam.y=Math.max(0,Math.min(maxY,cam.y));else cam.y=maxY/2;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#141a26';ctx.fillRect(0,0,vw,vh);
   ctx.setTransform(dpr*zoom,0,0,dpr*zoom,-cam.x*dpr*zoom,-cam.y*dpr*zoom);
-  drawFloor();drawWalls();drawFurn();
+  drawStatic();
   if(joined){ctx.strokeStyle='rgba(31,174,138,.35)';ctx.setLineDash([6,8]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(me.x,me.y,R,0,7);ctx.stroke();ctx.setLineDash([])}
   const ents=[...npcs,cat,...(joined?[me]:[])].sort((a,b)=>a.y-b.y);
   ents.forEach(e=>e===cat?drawCat(e,t):avatar(e,t,e.me?nearList.length>0:nearList.includes(e)));
@@ -742,9 +754,9 @@ function drawCat(e,t){
   ctx.fillStyle='#ff9bb0';ctx.fillRect(hx-.6+f,hy+1,1.6,1.2);
 }
 /* ---------- Voice and video (proximity) ---------- */
-const media={stream:null,mic:false,cam:false,q:"hd"};
+const media={stream:null,mic:false,cam:false,q:"sd"};
 const p2pRooms={},peerMap={},routes={},streams={},pending={};
-function say(m){ia.className='on';ia.textContent=m;toastT=3.6}
+function say(m){ia.className='on';ia.textContent=m;toastT=Math.max(3.6,Math.min(12,m.length/12))}
 function mapPeer(name,id,d){
   if(!d||typeof d.u!=='string')return;
   const key=name+':'+id;peerMap[key]=d.u;
@@ -881,6 +893,12 @@ async function sendFileP2P(f){
   for(const k in by){try{await p2pFiles[k](buf,by[k],meta)}catch(e){console.warn('file send failed',e)}}
   if(!bc&&!Object.keys(by).length)say('No one is connected yet');
 }
+function driveHelp(e){
+  const m=String(e&&e.message||e);
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'Cannot reach the Drive script. In Apps Script open Deploy, Manage deployments, Edit, set Execute as: Me and Who has access: Anyone, choose New version, Deploy. Use the Web app URL that ends with /exec';
+  if(/Wrong team code/i.test(m))return 'Wrong team code. Open Avatar and type it again';
+  return m;
+}
 async function drive(action,body){
   if(!DRIVE_URL||!TEAM)throw new Error('Enter the team code from the Avatar button');
   const r=await fetch(DRIVE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,code:TEAM},body||{}))});
@@ -891,7 +909,7 @@ async function driveBlob(f){const j=await drive('get',{id:f.id});const bin=atob(
 async function driveDownload(f,btn){
   const old=btn.textContent;
   try{btn.textContent='Loading...';const blob=await driveBlob(f),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);btn.textContent=old}
-  catch(e){btn.textContent='Retry';say('Drive: '+e.message)}
+  catch(e){btn.textContent='Retry';say('Drive: '+driveHelp(e))}
 }
 function addDriveCard(m,mine){
   const el=shell(m,mine),c=document.createElement('div');c.className='fc';
@@ -902,7 +920,7 @@ function addDriveCard(m,mine){
   row.append(ic,fn,b);c.appendChild(row);
   if(/^image\/(png|jpe?g|gif|webp)$/.test(m.file.type)&&m.file.size<3e6){
     const pb=document.createElement('button');pb.type='button';pb.textContent='Preview';pb.style.marginTop='6px';
-    pb.onclick=async()=>{try{pb.textContent='Loading...';const u=URL.createObjectURL(await driveBlob(m.file)),im=document.createElement('img');im.src=u;im.alt=m.file.name;c.insertBefore(im,row);pb.remove()}catch(e){pb.textContent='Preview';say('Drive: '+e.message)}};
+    pb.onclick=async()=>{try{pb.textContent='Loading...';const u=URL.createObjectURL(await driveBlob(m.file)),im=document.createElement('img');im.src=u;im.alt=m.file.name;c.insertBefore(im,row);pb.remove()}catch(e){pb.textContent='Preview';say('Drive: '+driveHelp(e))}};
     c.appendChild(pb);
   }
   el.appendChild(c);pushMsg(el,mine);
@@ -918,7 +936,7 @@ async function sendFile(f){
     const j=await drive('upload',{name:f.name.slice(0,120),type:f.type||'application/octet-stream',data,by:me.name});
     const m={id:rid(),u:UID,name:me.name,color:me.color,text:'',scope,file:{id:j.id,name:j.name,size:j.size,type:f.type||''}};
     seenIds.add(m.id);addDriveCard(m,true);broadcast('chat',m);say('Saved to Drive: '+j.name);if(!$('lib').hidden)loadLib();
-  }catch(e){say('Drive upload failed ('+e.message+'). Sending directly instead');sendFileP2P(f)}
+  }catch(e){say('Drive upload failed. '+driveHelp(e));if(!(SUPABASE_URL&&SUPABASE_KEY))sendFileP2P(f)}
 }
 async function loadLib(){
   const box=$('lib');box.textContent='Loading...';
@@ -932,7 +950,7 @@ async function loadLib(){
       const b=document.createElement('button');b.type='button';b.textContent='Download';b.onclick=()=>driveDownload({id:f.id,name:f.name,type:f.type},b);
       left.append(n,meta);row.append(left,b);box.appendChild(row);
     });
-  }catch(e){box.textContent='Could not load files: '+e.message}
+  }catch(e){box.textContent='Could not load files. '+driveHelp(e)}
 }
 $('libBtn').onclick=()=>{const show=$('lib').hidden;$('lib').hidden=!show;$('msgs').hidden=show;if(show)loadLib()};
 function toggleChat(open){chatOpen=open===undefined?!chatOpen:open;$('chat').hidden=!chatOpen;if(chatOpen){unread=0;$('unread').hidden=true;setTimeout(()=>$('ci').focus(),0)}}
@@ -1011,7 +1029,7 @@ function meshTick(){
 }
 /* MESH END */
 /* ---------- Hub: Supabase Realtime (works through firewalls) ---------- */
-let hub=null,hubState=(SUPABASE_URL&&SUPABASE_KEY)?'connecting':'off',hubUsers=0,hubErr='',hubLast=0,hubT=null,hubData=null;
+let hub=null,hubState=(SUPABASE_URL&&SUPABASE_KEY)?'connecting':'off',hubUsers=0,hubErr='',hubLast=0,hubT=null,hubData=null,hubRtt=0;
 function hubSend(ev,d){
   if(!hub||hubState!=='connected')return;
   if(ev==='state'){
@@ -1035,6 +1053,8 @@ function startHub(){
       else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){hubState='error';hubErr=st==='TIMED_OUT'?'timed out, check URL and key':'rejected, check URL and key'}
       else if(st==='CLOSED'){hubState='connecting'}
     });
+    const rc=sb.channel('vo-rtt-'+UID,{config:{broadcast:{ack:true,self:false}}});
+    rc.subscribe(st=>{if(st==='SUBSCRIBED'){const ping=()=>{const t0=performance.now();try{rc.send({type:'broadcast',event:'p',payload:{}}).then(r=>{if(r==='ok')hubRtt=Math.round(performance.now()-t0)}).catch(()=>{})}catch(e){}};ping();setInterval(ping,5000)}});
     hub=ch;
     sendFns.push({state:d=>hubSend('state',d),emote:d=>hubSend('emote',d),bye:d=>hubSend('bye',d),chat:d=>hubSend('chat',d)});
   }catch(e){hubState='error';hubErr=String(e&&e.message||e)}
@@ -1047,7 +1067,7 @@ function updateDiag(){
   el.hidden=!(diagOpen||auto);if(el.hidden)return;
   const links=Object.keys(peerCnt).map(k=>k+' '+peerCnt[k]).join(', ')||'none loaded';
   const hubTxt='Settings: '+settingsText()+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
-  el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed.';
+  el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed. Speed: hub delay '+(hubRtt?hubRtt+' ms':'not measured')+', screen '+fps+' frames per second.';
 }
 $('cnt').onclick=()=>{diagOpen=!diagOpen;updateDiag()};
 /* ---------- Admin setup, invite link, config.js probe ---------- */
@@ -1081,6 +1101,13 @@ function openSetup(){
   $('sAid').value=CFG.APP_ID||'';$('sSu').value=CFG.SUPABASE_URL||'';$('sSk').value=CFG.SUPABASE_KEY||'';$('sTu').value=CFG.TURN_API_URL||'';$('sDu').value=CFG.DRIVE_URL||'';
   $('sEm').value=(CFG.EMPLOYEES||EMPLOYEES).join('\n');$('sOut').hidden=true;sayS('');$('setup').hidden=false;
 }
+$('sDt').onclick=async()=>{
+  const u=$('sDu').value.trim();
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){sayS('The Drive link must be the Web app URL that ends with /exec (not /dev)',true);return}
+  sayS('Testing...');
+  try{const r=await fetch(u),j=await r.json();j&&j.ok?sayS('The Drive script is reachable and running.'):sayS('The link answered, but it does not look like the Virtual Office script',true)}
+  catch(e){sayS(driveHelp(e),true)}
+};
 $('openSetup').onclick=openSetup;$('sCancel').onclick=()=>{$('setup').hidden=true};
 $('sSave').onclick=()=>{const r=checkSetup();if(r.m.length){sayS(r.m.join('. '),true);return}try{localStorage.setItem('vo-cfg',JSON.stringify(r.c))}catch(e){sayS('This browser blocks saving. Use the invite link instead.',true);return}sayS('Saved. Reloading...');setTimeout(()=>location.reload(),300)};
 $('sLink').onclick=()=>{
