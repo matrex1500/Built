@@ -675,7 +675,7 @@ function onState(d){
 }
 function onEmote(d){if(!d||d.u===UID)return;const n=npcs.find(q=>q.id===d.u);if(n&&d.i>=0&&d.i<5)n.emo={e:EMO[d.i],t:performance.now()/1000}}
 function onBye(d){if(!d)return;const i=npcs.findIndex(q=>q.id===d.u);if(i>=0)npcs.splice(i,1)}
-const HANDLERS={state:onState,emote:onEmote,bye:onBye,chat:onChat};
+const HANDLERS={state:onState,emote:onEmote,bye:onBye,chat:onChat,rtc:p=>{if(p&&p.to===UID&&typeof p.from==='string'&&/^[a-z0-9]{4,16}$/.test(p.from))meshOnSignal(p.from,p.msg)}};
 function broadcast(kind,d){
   if(bc)try{bc.postMessage({k:kind,d})}catch(e){}
   sendFns.forEach(f=>{try{f[kind](d)}catch(e){}});
@@ -692,17 +692,21 @@ function connect(){
   netLabel();
 }
 const hasTurn=()=>ICE_SERVERS.some(s=>[].concat(s.urls||[]).some(u=>/^turns?:/i.test(u)));
+async function loadTurn(){
+  if(!TURN_API_URL){turnDone=true;return}
+  try{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+    const r=await fetch(TURN_API_URL,{signal:ctl.signal});clearTimeout(tm);
+    const j=await r.json();
+    const ok=(Array.isArray(j)?j:[]).filter(x=>x&&[].concat(x.urls||[]).every(u=>/^(stun|turn|turns):/i.test(u))&&[].concat(x.urls||[]).length).slice(0,12);
+    ok.forEach(x=>ICE_SERVERS.push({urls:x.urls,username:x.username,credential:x.credential}));
+    turnNote=ok.length?'loaded '+ok.length+' servers':'the link returned no servers (check the API key)';
+  }catch(e){turnNote='could not load ('+(e&&e.name==='AbortError'?'timeout':'blocked or wrong link')+')'}
+  turnDone=true;
+}
 async function startP2P(){
-  if(TURN_API_URL){
-    try{
-      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
-      const r=await fetch(TURN_API_URL,{signal:ctl.signal});clearTimeout(tm);
-      const j=await r.json();
-      const ok=(Array.isArray(j)?j:[]).filter(x=>x&&[].concat(x.urls||[]).every(u=>/^(stun|turn|turns):/i.test(u))&&[].concat(x.urls||[]).length).slice(0,12);
-      ok.forEach(x=>ICE_SERVERS.push({urls:x.urls,username:x.username,credential:x.credential}));
-      turnNote=ok.length?'loaded '+ok.length+' servers':'the link returned no servers (check the API key)';
-    }catch(e){turnNote='could not load ('+(e&&e.name==='AbortError'?'timeout':'blocked or wrong link')+')'}
-  }
+  await loadTurn();
+  if(SUPABASE_URL&&SUPABASE_KEY)return;   /* with the hub, voice and video use our own WebRTC below */
   startP2PNow();
 }
 function startP2PNow(){
@@ -773,10 +777,10 @@ async function enableMedia(){
   }
   media.stream=st;media.mic=st.getAudioTracks().length>0;media.cam=st.getVideoTracks().length>0;
   $('mediaBtn').hidden=true;$('mic').hidden=false;$('cam').hidden=!media.cam;$('vq').hidden=!media.cam;st.getVideoTracks().forEach(t=>{t.contentHint='motion'});
-  syncBtns();Object.keys(routes).forEach(sendMedia);
+  syncBtns();Object.keys(routes).forEach(sendMedia);meshPeers.forEach(meshAddLocal);
 }
 $('mediaBtn').onclick=enableMedia;
-$('vq').onchange=()=>{media.q=$('vq').value;const p=QP[media.q];media.stream&&media.stream.getVideoTracks().forEach(t=>t.applyConstraints({width:{ideal:p.w},height:{ideal:p.h},frameRate:{ideal:p.f}}).catch(()=>{}))};
+$('vq').onchange=()=>{media.q=$('vq').value;meshPeers.forEach(p=>p.pc.getSenders().filter(x=>x.track&&x.track.kind==='video').forEach(meshQuality));const p=QP[media.q];media.stream&&media.stream.getVideoTracks().forEach(t=>t.applyConstraints({width:{ideal:p.w},height:{ideal:p.h},frameRate:{ideal:p.f}}).catch(()=>{}))};
 $('mic').onclick=()=>{if(!media.stream)return;media.mic=!media.mic;media.stream.getAudioTracks().forEach(t=>t.enabled=media.mic);syncBtns()};
 $('cam').onclick=()=>{if(!media.stream)return;media.cam=!media.cam;media.stream.getVideoTracks().forEach(t=>t.enabled=media.cam);syncBtns()};
 let AC=null;const lvl=new WeakMap();
@@ -795,9 +799,12 @@ function tileFor(id,self){
   $('tiles').appendChild(el);tileEls.set(id,t);return t;
 }
 function linkMsg(o,t){
-  if(routes[o.uid])return (o.mic||o.cam)?'Connecting audio and video...':'Their mic and camera are off';
-  if(Date.now()-t.born<10000)return 'Connecting...';
-  return 'No direct link to this person: a network is blocking it. '+(hasTurn()?'Check the TURN link':'A TURN server fixes this (see setup)');
+  const p=meshPeers.get(o.uid);
+  if(linked(o.uid))return (o.mic||o.cam)?'Connecting audio and video...':'Their mic and camera are off';
+  if(!(o.mic||o.cam)&&!media.stream)return 'Turn on your mic or camera to talk';
+  if(p&&p.pc.iceConnectionState==='failed')return 'Could not connect voice and video. '+(hasTurn()?'The TURN servers did not help: check the TURN link or try another network':'Add a TURN link in Admin setup');
+  if(Date.now()-t.born<12000)return 'Connecting...';
+  return 'Still connecting. '+(hasTurn()?'The network may be blocking even TURN':'A TURN link usually fixes this');
 }
 function setTile(t,o){
   if(o.stream&&t.v.srcObject!==o.stream)t.v.srcObject=o.stream;
@@ -814,7 +821,7 @@ function updateTiles(){
   for(const n of nearList){want.add(n.id);setTile(tileFor(n.id,false),{name:n.name,color:n.color,uid:n.id,stream:streams[n.id],cam:n.cam,mic:n.mic,dist:Math.hypot(n.x-me.x,n.y-me.y)})}
   for(const [id,t] of [...tileEls])if(!want.has(id)){t.v.srcObject=null;t.el.remove();tileEls.delete(id)}
 }
-setInterval(()=>{if(joined)updateTiles()},250);
+setInterval(()=>{if(joined){updateTiles();meshTick()}},250);
 /* ---------- Chat and file sharing ---------- */
 const MAXF=10*1024*1024,p2pFiles={},seenIds=new Set();
 let scope='all',unread=0,chatOpen=false;
@@ -944,6 +951,65 @@ const deskLabel=i=>EMPLOYEES[i]?EMPLOYEES[i]+'\u2019s desk':'this desk';
 const empIndex=nm=>{const i=EMPLOYEES.findIndex(e=>e.trim().toLowerCase()===String(nm).trim().toLowerCase());return i>=0&&i<DESKS.length?i:-1};
 function sitAt(i){const sp=seatOf(DESKS[i]);me.x=sp.x;me.y=sp.y+10;me.sit=i;me.face=1;me.moving=false}
 addEventListener('keydown',e=>{if(!joined||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key.toLowerCase()==='h'&&me.desk>=0)sitAt(me.desk)});
+/* ---------- Voice and video: own WebRTC, signalled through the hub ---------- */
+/* MESH START */
+const meshPeers=new Map();let turnDone=!TURN_API_URL;
+const meshOn=()=>!!(SUPABASE_URL&&SUPABASE_KEY)&&hubState==='connected'&&typeof RTCPeerConnection==='function';
+const iceOk=pc=>pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed';
+const linked=uid=>{const p=meshPeers.get(uid);return !!(p&&iceOk(p.pc))||!!routes[uid]};
+function meshStats(){let c=0,g=0,f=0;meshPeers.forEach(p=>{if(iceOk(p.pc))c++;else if(p.pc.iceConnectionState==='failed')f++;else g++});return{c,g,f}}
+const meshQ=[];let meshQT=null;
+function meshSignal(to,msg){
+  meshQ.push({to,from:UID,msg});
+  if(!meshQT)meshQT=setInterval(()=>{const m=meshQ.shift();if(!m){clearInterval(meshQT);meshQT=null;return}hubSend('rtc',m)},45);
+}
+function meshQuality(sender){
+  try{const pa=sender.getParameters();pa.encodings=(pa.encodings&&pa.encodings.length)?pa.encodings:[{}];pa.encodings[0].maxBitrate=({hd:1500000,sd:800000,low:250000})[media.q]||800000;sender.setParameters(pa).catch(()=>{})}catch(e){}
+}
+function meshGet(uid){
+  let p=meshPeers.get(uid);if(p)return p;
+  if(meshPeers.size>=20)return null;
+  const pc=new RTCPeerConnection({iceServers:ICE_SERVERS});
+  p={uid,pc,polite:UID<uid,making:false,ignore:false,added:new Set(),last:Date.now(),tries:0};
+  pc.onicecandidate=e=>{if(e.candidate)meshSignal(uid,{c:e.candidate.toJSON?e.candidate.toJSON():e.candidate})};
+  pc.onnegotiationneeded=async()=>{
+    try{p.making=true;const o=await pc.createOffer();await pc.setLocalDescription(o);meshSignal(uid,{d:{type:o.type,sdp:o.sdp}})}
+    catch(e){console.warn('negotiation',e)}finally{p.making=false}
+  };
+  pc.ontrack=e=>{streams[uid]=e.streams[0]||(p.rs=p.rs||new MediaStream(),p.rs.addTrack(e.track),p.rs)};
+  pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed'&&p.tries++<3){try{pc.restartIce()}catch(e){}}};
+  meshPeers.set(uid,p);return p;
+}
+async function meshOnSignal(from,msg){
+  if(!msg||typeof msg!=='object')return;
+  const p=meshGet(from);if(!p)return;const pc=p.pc;
+  try{
+    const d=msg.d;
+    if(d&&typeof d.sdp==='string'&&(d.type==='offer'||d.type==='answer')){
+      const collision=d.type==='offer'&&(p.making||pc.signalingState!=='stable');
+      p.ignore=!p.polite&&collision;if(p.ignore)return;
+      if(collision&&p.polite&&pc.signalingState!=='stable'){try{await pc.setLocalDescription({type:'rollback'})}catch(e){}}
+      await pc.setRemoteDescription({type:d.type,sdp:d.sdp});
+      if(d.type==='offer'){const a=await pc.createAnswer();await pc.setLocalDescription(a);meshSignal(from,{d:{type:a.type,sdp:a.sdp}})}
+    }else if(msg.c&&typeof msg.c==='object'){
+      try{await pc.addIceCandidate(msg.c)}catch(e){if(!p.ignore)throw e}
+    }
+  }catch(e){console.warn('voice/video signal',e)}
+}
+function meshAddLocal(p){
+  if(!media.stream)return;
+  media.stream.getTracks().forEach(t=>{if(!p.added.has(t.id)){p.added.add(t.id);const sd=p.pc.addTrack(t,media.stream);if(t.kind==='video')meshQuality(sd)}});
+}
+function meshTick(){
+  if(!meshOn()||!turnDone)return;
+  const now=Date.now(),want=new Set();
+  nearList.forEach(n=>{if(media.stream||n.mic||n.cam)want.add(n.id)});
+  want.forEach(uid=>{const p=meshGet(uid);if(p){p.last=now;meshAddLocal(p)}});
+  meshPeers.forEach((p,uid)=>{
+    if(!npcs.some(n=>n.id===uid)||(!want.has(uid)&&now-p.last>6000)){try{p.pc.close()}catch(e){}meshPeers.delete(uid);delete streams[uid]}
+  });
+}
+/* MESH END */
 /* ---------- Hub: Supabase Realtime (works through firewalls) ---------- */
 let hub=null,hubState=(SUPABASE_URL&&SUPABASE_KEY)?'connecting':'off',hubUsers=0,hubErr='',hubLast=0,hubT=null,hubData=null;
 function hubSend(ev,d){
@@ -959,9 +1025,9 @@ function startHub(){
   if(!(SUPABASE_URL&&SUPABASE_KEY))return;
   if(typeof window.__sb!=='function'){hubState='error';hubErr='library missing';return}
   try{
-    const sb=window.__sb(SUPABASE_URL,SUPABASE_KEY);
+    const sb=window.__sb(SUPABASE_URL,SUPABASE_KEY,{realtime:{params:{eventsPerSecond:40}}});
     const ch=sb.channel('vo-'+APP_ID+'-'+ROOM,{config:{broadcast:{self:false},presence:{key:UID}}});
-    ['state','emote','bye','chat'].forEach(k=>ch.on('broadcast',{event:k},m=>{if(m&&m.payload)HANDLERS[k](m.payload)}));
+    ['state','emote','bye','chat','rtc'].forEach(k=>ch.on('broadcast',{event:k},m=>{if(m&&m.payload)HANDLERS[k](m.payload)}));
     ch.on('presence',{event:'sync'},()=>{hubUsers=Object.keys(ch.presenceState()).length});
     ch.on('presence',{event:'leave'},e=>{if(e&&e.key&&e.key!==UID)onBye({u:e.key})});
     ch.subscribe(st=>{
@@ -977,7 +1043,7 @@ function startHub(){
 const hash4=str=>{let h=5381;for(const c of str)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).slice(-4)};
 let diagOpen=false,startedAt=Date.now();
 function updateDiag(){
-  const el=$('diag'),peers=npcs.filter(n=>n.remote).length,direct=npcs.filter(n=>n.remote&&routes[n.id]).length,auto=joined&&(peers===0||(media.stream&&direct<peers))&&Date.now()-startedAt>10000;
+  const el=$('diag'),peers=npcs.filter(n=>n.remote).length,direct=npcs.filter(n=>n.remote&&linked(n.id)).length,auto=joined&&(peers===0||(media.stream&&direct<peers))&&Date.now()-startedAt>10000;
   el.hidden=!(diagOpen||auto);if(el.hidden)return;
   const links=Object.keys(peerCnt).map(k=>k+' '+peerCnt[k]).join(', ')||'none loaded';
   const hubTxt='Settings: '+settingsText()+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
