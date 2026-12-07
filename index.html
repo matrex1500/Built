@@ -49,6 +49,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 #cnt{cursor:pointer;text-decoration:underline dotted}
 #diag{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 28px));padding:9px 13px;font-size:12px;line-height:1.6;color:var(--pmuted);text-align:center;z-index:4}
 #diag[hidden]{display:none}
+#diag{cursor:pointer}
 .libb{font:inherit;font-size:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--pink);border-radius:8px;padding:3px 9px;cursor:pointer}.libb[hidden]{display:none}
 #lib{flex:1;overflow:auto;font-size:13px}#lib[hidden],#msgs[hidden]{display:none}
 .lf{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -107,6 +108,9 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .cf #att{background:rgba(255,255,255,.1);color:var(--pink)}
 #unread{background:#ff5d5d;color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;margin-inline-start:6px}#unread[hidden]{display:none}
 @media (max-width:640px){#chat{width:calc(100vw - 28px);bottom:calc(env(safe-area-inset-bottom,0px) + 74px)}}
+#tiles.meet{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 66px);flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:min(1010px,94vw);max-height:calc(100% - 190px)}
+#tiles.meet .tile{width:196px;height:110px}#tiles.meet .tile.self{width:150px;height:84px}
+@media (max-width:640px){#tiles.meet .tile{width:140px;height:79px}#tiles.meet .tile.self{width:104px;height:58px}}
 #tiles{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 14px);display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 200px);overflow:auto}
 .tile{position:relative;width:240px;height:135px;border-radius:12px;overflow:hidden;background:#0f1420;border:2px solid rgba(255,255,255,.12);flex:none}
 .tile.self{width:160px;height:90px}
@@ -120,7 +124,8 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .tile .mu[hidden]{display:none}
 @media (max-width:640px){.tile{width:168px;height:95px}.tile.self{width:112px;height:63px}}
 #ia{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 68px);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:normal;max-width:min(560px,92vw);text-align:center}
-#ia.on{opacity:1}
+#ia.on{opacity:1;pointer-events:auto;cursor:pointer}
+@media (pointer:coarse){#ia{font-size:16px;padding:13px 20px}}
 @media (max-width:640px){#near{width:180px;top:calc(env(safe-area-inset-top,0px) + 64px)}#mm{width:140px;height:88px}.bar .hint{display:none}.brand small{display:none}}
 </style>
 </head>
@@ -180,7 +185,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
     <label for="sDu">Google Drive script URL (optional)</label>
     <input class="fld" id="sDu" autocomplete="off">
     <button type="button" id="sDt" class="ghost" style="width:auto;margin:-6px 0 14px;padding:7px 14px">Test Drive link</button>
-    <label for="sEm">Employees, one per line (the first 8 get a desk each)</label>
+    <label for="sEm">Employees, one per line (the first 16 get a desk each)</label>
     <textarea class="fld" id="sEm" rows="6"></textarea>
     <div id="sMsg" role="alert"></div>
     <input class="fld" id="sOut" readonly hidden aria-label="Invite link">
@@ -250,9 +255,10 @@ const CFG=(()=>{
   if(Object.keys(saved).length)CFG_SRC='saved';else if(Object.keys(file).length)CFG_SRC='file';
   return Object.assign({},file,saved);
 })();
-const EMPLOYEES=CFG.EMPLOYEES||['Mohamed Nasser','Karim Alhafy','Fathy Ahmed','Lamiaa Yassen','Mostafa Mohab','Ahmed Qaddora','Mohamed Albana','Mohamed Twap']; // one name per desk, in order (top row left to right, then bottom row)
+const EMPLOYEES=CFG.EMPLOYEES||['Ahmed Hassan','Sara Ali','Karim Mostafa','Mona Adel','Youssef Samir','Huda Nabil','Omar Khaled','Nour Ibrahim']; // one name per desk, in order (top row left to right, then bottom row)
 const DRIVE_URL=CFG.DRIVE_URL||'';   // paste your Google Apps Script web app URL here to save files to Google Drive
 let TEAM='';
+const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 // RELIABLE CONNECTION HUB (free): create a Supabase project and paste its URL and anon key here.
 // Presence, movement, chat and emotes go through it, so people on different networks always see each other.
 const SUPABASE_URL=CFG.SUPABASE_URL||'';   // e.g. https://abcdxyz.supabase.co
@@ -289,9 +295,11 @@ seg(19,21,28,21);seg(19,21,19,24);seg(19,26,19,30);
 
 const furn=[];
 function f(k,x,y,w,h,o={}){furn.push(Object.assign({k,x:x*T,y:y*T,w:w*T,h:h*T,solid:k!=='rug'},o))}
-f('rug',5,19,10,7,{c:'#8c6670'});f('rug',33,18,10,6,{c:'#6f8aa0'});
+f('rug',5,19,10,7,{c:'#8c6670'});f('rug',33.5,16.1,9,1.7,{c:'#6f8aa0'});
 for(let i=0;i<4;i++)for(let j=0;j<2;j++)f('rug',2.5+i*6,2.4+j*6,4,4.2,{c:'#7f93b0'});
+for(let i=0;i<4;i++)for(let j=0;j<2;j++)f('rug',28.5+i*4.5,17.4+j*4,4,4.2,{c:'#7f93b0'});
 for(let i=0;i<4;i++)for(let j=0;j<2;j++)f('desk',3+i*6,3+j*6,3,1.4,{di:j*4+i});
+for(let i=0;i<4;i++)for(let j=0;j<2;j++)f('desk',29+i*4.5,18+j*4,3,1.4,{di:8+j*4+i});
 f('table',33,5,10,4);
 f('reception',34,25,10,1.6);
 f('sofa',6,20,4,1.4,{c:'#486a8a'});f('sofa',6,25,4,1.4,{c:'#486a8a'});f('sofa',11,20,4,1.4,{c:'#a1566a'});
@@ -304,8 +312,8 @@ f('vend',12,28,1.6,2,{msg:'🥤 Grabbed a cold drink'});
 f('coffee',22,13,3,1.2,{msg:'☕ Fresh coffee, coming right up'});f('cooler',20.4,13,.8,.9);
 f('pong',1.2,17.2,4.6,2.6,{msg:'🏓 Ping-pong match? Multiplayer games are coming soon'});
 f('board',35,0.5,6,.7,{msg:'🗒️ Idea board: shared drawing is coming soon'});
-f('sofa',45.6,18,1.4,4,{c:'#a1566a'});
-f('lamp',44.2,17,.6,.6,{solid:false});f('lamp',26.4,22.2,.6,.6,{solid:false});f('lamp',10.6,18.4,.6,.6,{solid:false});
+
+f('lamp',26.4,22.2,.6,.6,{solid:false});f('lamp',10.6,18.4,.6,.6,{solid:false});
 f('bean',3,22,1.6,1.6,{c:'#e0875a'});f('bean',3.2,24.4,1.5,1.5,{c:'#5aa7e0'});
 f('tv',43,0.5,4,.7,{solid:false,msg:'📺 Screen sharing is coming soon'});
 f('frame',12.2,0.3,1.2,.9,{solid:false});f('frame',13.9,0.3,1.2,.9,{solid:false});f('clock',22.6,0.25,.9,.9,{solid:false});
@@ -314,8 +322,8 @@ f('printer',1.2,9,1.5,1.1,{msg:'\uD83D\uDDA8\uFE0F Printing your document...'});
 f('palm',26.3,9.6,1,1);f('palm',26.3,11.6,1,1);f('palm',46.5,26.5,1.2,1.2);
 f('neon',41,15.35,4,.7,{solid:false});
 f('mat',36,15.3,3,.7,{solid:false});f('mat',12,16.3,3,.7,{solid:false});
-f('table2',37,20.2,3,1.4);
-[[1.5,1.5],[26,1.5],[1.5,14],[26,14],[1.5,28],[26,17.5],[30,1.5],[46,1.5],[30,13.5],[46,13.5],[30,28],[46,28],[39,17]].forEach(p=>f('plant',p[0]-.4,p[1]-.4,.8,.8));
+
+[[1.5,1.5],[26,1.5],[1.5,14],[26,14],[1.5,28],[26,17.5],[30,1.5],[46,1.5],[30,13.5],[46,13.5],[30,28],[46,28]].forEach(p=>f('plant',p[0]-.4,p[1]-.4,.8,.8));
 const solids=[...walls,...furn.filter(o=>o.solid)];
 
 function roomAt(x,y){const tx=x/T,ty=y/T;return rooms.find(r=>tx>=r.x&&tx<r.x+r.w&&ty>=r.y&&ty<r.y+r.h)||rooms[3]}
@@ -350,7 +358,7 @@ cv.addEventListener('pointermove',e=>{if(ptr)ptr={x:e.clientX,y:e.clientY}});
 function stepMe(dt){
   let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
   if(ptr&&!dx&&!dy){const px=(ptr.x-vw/2)/zoom+cam.x+vw/2/zoom-cam.x-0,py=0;const wx=cam.x+ptr.x/zoom,wy=cam.y+ptr.y/zoom;const ex=wx-me.x,ey=wy-(me.y-14);const d=Math.hypot(ex,ey);if(d>14){dx=ex/d;dy=ey/d}}
-  const l=Math.hypot(dx,dy);me.moving=false;if(me.sit>=0){if(!l)return;me.sit=-1;me.y+=16}
+  const l=Math.hypot(dx,dy);me.moving=false;if(me.sit>=0){if(!l)return;standUp()}
   if(l){dx/=l;dy/=l;const s=175*dt,nx=me.x+dx*s,ny=me.y+dy*s;if(!hit(nx,me.y,9)){me.x=nx;me.moving=true}if(!hit(me.x,ny,9)){me.y=ny;me.moving=true}if(dx)me.face=dx>0?1:-1}
 }
 
@@ -359,7 +367,7 @@ const R=150;
 function canTalk(a,b){const ra=roomAt(a.x,a.y),rb=roomAt(b.x,b.y);return ra.priv||rb.priv?ra===rb:true}
 let nearKey='',nearList=[];
 function updateNear(){
-  nearList=npcs.filter(n=>Math.hypot(n.x-me.x,n.y-me.y)<R&&canTalk(me,n));
+  nearList=npcs.filter(n=>(inMeet(me)&&inMeet(n))||(Math.hypot(n.x-me.x,n.y-me.y)<R&&canTalk(me,n)));
   const k=nearList.map(n=>n.name+n.status).join()+me.status;
   if(k!==nearKey){nearKey=k;renderPanel()}
 }
@@ -446,7 +454,7 @@ function drawDesk(o){
 }
 function drawFurn(){
   for(const o of furn){
-    if(o.k==='rug'){ctx.globalAlpha=.55;ctx.fillStyle=o.c;rr(o.x,o.y,o.w,o.h,10);ctx.fill();ctx.globalAlpha=.4;ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(o.x+8,o.y+8,o.w-16,o.h-16,6);ctx.stroke();{const cx=o.x+o.w/2,cy=o.y+o.h/2;for(let r=44;r>10;r-=11){ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke()}if(o.c==='#6f8aa0'){ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.font='700 18px "Plus Jakarta Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='ltr';ctx.fillText('WELCOME',cx,cy)}}ctx.globalAlpha=1;continue}
+    if(o.k==='rug'){ctx.globalAlpha=.55;ctx.fillStyle=o.c;rr(o.x,o.y,o.w,o.h,10);ctx.fill();ctx.globalAlpha=.4;ctx.strokeStyle='#fff';ctx.lineWidth=2;rr(o.x+8,o.y+8,o.w-16,o.h-16,6);ctx.stroke();{const cx=o.x+o.w/2,cy=o.y+o.h/2;for(let r=44;r>10&&o.h>150;r-=11){ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke()}if(o.c==='#6f8aa0'){ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.font='700 18px "Plus Jakarta Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='ltr';ctx.fillText('WELCOME',cx,cy)}}ctx.globalAlpha=1;continue}
     if(!['lamp','frame','clock','tv','neon','mat'].includes(o.k)){ctx.fillStyle='rgba(10,14,24,.2)';rr(o.x+4,o.y+6,o.w,o.h,6);ctx.fill()}
     if(o.k==='desk'&&o.di!==undefined){drawDesk(o);continue}
     if(o.k==='desk'){
@@ -461,7 +469,8 @@ function drawFurn(){
       if(o.k==='table'){ctx.fillStyle='#4a5468';for(let x=o.x+24;x<o.x+o.w;x+=T*2){ctx.beginPath();ctx.arc(x,o.y-10,9,0,7);ctx.arc(x,o.y+o.h+10,9,0,7);ctx.fill()}}
       ctx.fillStyle=o.k==='table'?'#6f5239':'#8a6a4a';rr(o.x,o.y,o.w,o.h,o.k==='table'?14:8);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;ctx.stroke();
       if(o.k==='table'){for(let x=o.x+24;x<o.x+o.w;x+=T*2){[[o.y+7,0],[o.y+o.h-19,1]].forEach(p=>{ctx.fillStyle='#aeb6c4';rr(x-10,p[0],20,12,2);ctx.fill();ctx.fillStyle='#1d2433';ctx.fillRect(x-8,p[0]+(p[1]?4:1),16,7)});ctx.fillStyle='#eee';ctx.beginPath();ctx.arc(x+16,o.y+o.h/2-6,3.5,0,7);ctx.fill()}
-        ctx.fillStyle='#161b27';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,11,0,7);ctx.fill();ctx.strokeStyle='#3ddc97';ctx.lineWidth=2;ctx.stroke()}
+        ctx.fillStyle='#161b27';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,11,0,7);ctx.fill();ctx.strokeStyle='#3ddc97';ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle='rgba(255,255,255,.4)';ctx.font='700 10px "Plus Jakarta Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='ltr';ctx.fillText('SIT AT THE TABLE TO JOIN THE MEETING',o.x+o.w/2,o.y+o.h-13)}
     }else if(o.k==='sofa'){
       ctx.fillStyle=o.c;rr(o.x,o.y,o.w,o.h,10);ctx.fill();ctx.fillStyle='rgba(0,0,0,.22)';rr(o.x,o.y,o.w,10,6);ctx.fill();
     }else if(o.k==='reception'){
@@ -683,7 +692,7 @@ function onState(d){
   let n=npcs.find(q=>q.id===d.u);
   if(!n){n={id:d.u,x:+d.x||0,y:+d.y||0,moving:false,remote:true};npcs.push(n)}
   n.name=String(d.name||'Guest').slice(0,20);n.color=/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#6cc7ff';
-  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=d.status==='Busy'?'Busy':'Available';n.mic=!!d.mic;n.cam=!!d.cam;n.look=cleanLook(d.l);n.sit=(+d.s>0&&+d.s<=8)?(+d.s-1):-1;n.color=TOPC[n.look[6]];n.seen=Date.now();
+  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=d.status==='Busy'?'Busy':'Available';n.mic=!!d.mic;n.cam=!!d.cam;n.look=cleanLook(d.l);n.sit=(+d.s>0&&+d.s<=SEATS.length)?(+d.s-1):-1;n.color=TOPC[n.look[6]];n.seen=Date.now();
 }
 function onEmote(d){if(!d||d.u===UID)return;const n=npcs.find(q=>q.id===d.u);if(n&&d.i>=0&&d.i<5)n.emo={e:EMO[d.i],t:performance.now()/1000}}
 function onBye(d){if(!d)return;const i=npcs.findIndex(q=>q.id===d.u);if(i>=0)npcs.splice(i,1)}
@@ -827,8 +836,12 @@ function setTile(t,o){
   t.nm.textContent=o.name;t.mu.hidden=!!o.mic;t.el.classList.toggle('talk',!!o.mic&&level(o.stream)>.06);
   if(!o.self&&o.stream)t.v.volume=Math.max(.15,Math.min(1,1-(o.dist-70)/(R-70)));
 }
+let meetShown=false;
 function updateTiles(){
   const want=new Set();
+  $('tiles').classList.toggle('meet',inMeet(me));
+  if(inMeet(me)){const c=nearList.filter(inMeet).length+1;$('room').innerHTML='Meeting Room<i>'+c+' in this meeting, everyone can talk</i>';meetShown=true}
+  else if(meetShown){meetShown=false;lastRoom=''}
   if(media.stream){want.add('self');setTile(tileFor('self',true),{name:'You',color:me.color,stream:media.stream,cam:media.cam,mic:media.mic,self:true})}
   for(const n of nearList){want.add(n.id);setTile(tileFor(n.id,false),{name:n.name,color:n.color,uid:n.id,stream:streams[n.id],cam:n.cam,mic:n.mic,dist:Math.hypot(n.x-me.x,n.y-me.y)})}
   for(const [id,t] of [...tileEls])if(!want.has(id)){t.v.srcObject=null;t.el.remove();tileEls.delete(id)}
@@ -852,7 +865,7 @@ function showChat(m,mine){
   const el=shell(m,mine),t=document.createElement('div');t.className='mt';t.textContent=m.text;el.appendChild(t);pushMsg(el,mine);
   const n=mine?me:npcs.find(q=>q.id===m.u);if(n)n.bubble={text:m.text,t:performance.now()/1000};
 }
-function nearSender(u){const n=npcs.find(q=>q.id===u);return !!n&&Math.hypot(n.x-me.x,n.y-me.y)<R+40&&canTalk(me,n)}
+function nearSender(u){const n=npcs.find(q=>q.id===u);return !!n&&((inMeet(me)&&inMeet(n))||(Math.hypot(n.x-me.x,n.y-me.y)<R+40&&canTalk(me,n)))}
 function onChat(m0){
   if(!m0||typeof m0.id!=='string'||seenIds.has(m0.id)||m0.u===UID)return;
   seenIds.add(m0.id);
@@ -967,11 +980,36 @@ me.sit=-1;me.desk=-1;let deskNear=-1;
 const seatOf=d=>({x:d.x+d.w/2,y:d.y+d.h+12});
 const deskLabel=i=>EMPLOYEES[i]?EMPLOYEES[i]+'\u2019s desk':'this desk';
 const empIndex=nm=>{const i=EMPLOYEES.findIndex(e=>e.trim().toLowerCase()===String(nm).trim().toLowerCase());return i>=0&&i<DESKS.length?i:-1};
-function sitAt(i){const sp=seatOf(DESKS[i]);me.x=sp.x;me.y=sp.y+10;me.sit=i;me.face=1;me.moving=false}
+const MEET0=DESKS.length,MT=furn.find(o=>o.k==='table'),MSEATS=[];
+for(let k=0;k<5;k++){const x=MT.x+24+64*k;MSEATS.push({x,y:MT.y,out:-22},{x,y:MT.y+MT.h+20,out:16})}
+const SEATS=DESKS.map(d=>{const sp=seatOf(d);return{x:sp.x,y:sp.y+10,out:16}}).concat(MSEATS);
+const inMeet=e=>e.sit>=MEET0;
+const occupied=code=>npcs.some(n=>n.sit===code);
+function sitCode(c){const sp=SEATS[c];me.x=sp.x;me.y=sp.y;me.sit=c;me.face=1;me.moving=false}
+const sitAt=sitCode;
+function standUp(){const o=me.sit>=0&&SEATS[me.sit]?SEATS[me.sit].out:16;me.sit=-1;me.y+=o}
+function doInteract(){
+  if(me.sit>=0){standUp();return}
+  if(deskNear>=0){sitCode(deskNear);return}
+  if(iaObj){ia.className='on';ia.textContent=iaObj.msg;toastT=2.8}
+}
+/* tap on a chair, desk or object (phones) */
+let tapT=0,tapX=0,tapY=0;
+cv.addEventListener('pointerdown',e=>{tapT=performance.now();tapX=e.clientX;tapY=e.clientY});
+cv.addEventListener('pointerup',e=>{if(joined&&performance.now()-tapT<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<12)tapAt(cam.x+e.clientX/zoom,cam.y+e.clientY/zoom)});
+function tapAt(wx,wy){
+  if(me.sit>=0){if(Math.hypot(wx-me.x,wy-me.y+14)<26)standUp();return}
+  let best=-1,bd=26;
+  SEATS.forEach((sp,c)=>{const d=Math.hypot(wx-sp.x,wy-(sp.y-10));if(d<bd&&!occupied(c)){bd=d;best=c}});
+  DESKS.forEach((o,i)=>{if(wx>o.x-6&&wx<o.x+o.w+6&&wy>o.y-6&&wy<o.y+o.h+6&&!occupied(i))best=i});
+  if(best>=0){const sp=SEATS[best];if(Math.hypot(sp.x-me.x,sp.y-me.y)<330)sitCode(best);else say('Walk a little closer, then tap the chair');return}
+  for(const o of furn){if(!o.msg)continue;if(wx>o.x-8&&wx<o.x+o.w+8&&wy>o.y-8&&wy<o.y+o.h+8){
+    if(Math.hypot(o.x+o.w/2-me.x,o.y+o.h/2-me.y)<Math.max(o.w,o.h)/2+120){ia.className='on';ia.textContent=o.msg;toastT=2.8}else say('Walk a little closer to use it');return}}
+}
 addEventListener('keydown',e=>{if(!joined||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key.toLowerCase()==='h'&&me.desk>=0)sitAt(me.desk)});
 /* ---------- Voice and video: own WebRTC, signalled through the hub ---------- */
 /* MESH START */
-const meshPeers=new Map();let turnDone=!TURN_API_URL;
+const meshPeers=new Map();let turnDone=!TURN_API_URL,meshBig=false;
 const meshOn=()=>!!(SUPABASE_URL&&SUPABASE_KEY)&&hubState==='connected'&&typeof RTCPeerConnection==='function';
 const iceOk=pc=>pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed';
 const linked=uid=>{const p=meshPeers.get(uid);return !!(p&&iceOk(p.pc))||!!routes[uid]};
@@ -982,7 +1020,7 @@ function meshSignal(to,msg){
   if(!meshQT)meshQT=setInterval(()=>{const m=meshQ.shift();if(!m){clearInterval(meshQT);meshQT=null;return}hubSend('rtc',m)},45);
 }
 function meshQuality(sender){
-  try{const pa=sender.getParameters();pa.encodings=(pa.encodings&&pa.encodings.length)?pa.encodings:[{}];pa.encodings[0].maxBitrate=({hd:1500000,sd:800000,low:250000})[media.q]||800000;sender.setParameters(pa).catch(()=>{})}catch(e){}
+  try{const pa=sender.getParameters();pa.encodings=(pa.encodings&&pa.encodings.length)?pa.encodings:[{}];pa.encodings[0].maxBitrate=nearList.length>=5?200000:(({hd:1500000,sd:800000,low:250000})[media.q]||800000);sender.setParameters(pa).catch(()=>{})}catch(e){}
 }
 function meshGet(uid){
   let p=meshPeers.get(uid);if(p)return p;
@@ -1020,7 +1058,8 @@ function meshAddLocal(p){
 }
 function meshTick(){
   if(!meshOn()||!turnDone)return;
-  const now=Date.now(),want=new Set();
+  const now=Date.now(),want=new Set(),big=nearList.length>=5;
+  if(big!==meshBig){meshBig=big;meshPeers.forEach(p=>p.pc.getSenders().filter(x=>x.track&&x.track.kind==='video').forEach(meshQuality))}
   nearList.forEach(n=>{if(media.stream||n.mic||n.cam)want.add(n.id)});
   want.forEach(uid=>{const p=meshGet(uid);if(p){p.last=now;meshAddLocal(p)}});
   meshPeers.forEach((p,uid)=>{
@@ -1061,15 +1100,16 @@ function startHub(){
 }
 /* ---------- Connection diagnostics ---------- */
 const hash4=str=>{let h=5381;for(const c of str)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(16).slice(-4)};
-let diagOpen=false,startedAt=Date.now();
+let diagOpen=false,startedAt=Date.now(),diagDismissed=false;
 function updateDiag(){
-  const el=$('diag'),peers=npcs.filter(n=>n.remote).length,direct=npcs.filter(n=>n.remote&&linked(n.id)).length,auto=joined&&(peers===0||(media.stream&&direct<peers))&&Date.now()-startedAt>10000;
+  const el=$('diag'),peers=npcs.filter(n=>n.remote).length,direct=npcs.filter(n=>n.remote&&linked(n.id)).length,auto=joined&&!diagDismissed&&(hubState==='error'||(CFG_SRC==='none'&&!(SUPABASE_URL&&SUPABASE_KEY)))&&Date.now()-startedAt>10000;
   el.hidden=!(diagOpen||auto);if(el.hidden)return;
   const links=Object.keys(peerCnt).map(k=>k+' '+peerCnt[k]).join(', ')||'none loaded';
   const hubTxt='Settings: '+settingsText()+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
-  el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed. Speed: hub delay '+(hubRtt?hubRtt+' ms':'not measured')+', screen '+fps+' frames per second.';
+  el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed. Speed: hub delay '+(hubRtt?hubRtt+' ms':'not measured')+', screen '+fps+' frames per second. Tap this box to close it.';
 }
-$('cnt').onclick=()=>{diagOpen=!diagOpen;updateDiag()};
+$('cnt').onclick=()=>{diagOpen=!diagOpen;diagDismissed=false;updateDiag()};
+$('diag').onclick=()=>{diagOpen=false;diagDismissed=true;updateDiag()};
 /* ---------- Admin setup, invite link, config.js probe ---------- */
 let cfgProbe='';
 if(CFG_SRC==='none'&&typeof fetch==='function'){
@@ -1117,18 +1157,19 @@ $('sLink').onclick=()=>{
 };
 const ia=document.createElement('div');ia.id='ia';document.body.appendChild(ia);
 let iaObj=null,toastT=0;
+ia.onclick=()=>doInteract();
 function updateIa(dt){
   let b=null,bd=1e9;
   for(const o of furn){if(!o.msg)continue;const d=Math.hypot(o.x+o.w/2-me.x,o.y+o.h/2-(me.y-8))-Math.max(o.w,o.h)/2;if(d<bd){bd=d;b=o}}
   iaObj=bd<52?b:null;
-  deskNear=-1;if(me.sit<0){let dd=46;DESKS.forEach((d,i)=>{const sp=seatOf(d),dist=Math.hypot(sp.x-me.x,sp.y+10-me.y);if(dist<dd){dd=dist;deskNear=i}})}
+  deskNear=-1;if(me.sit<0){let dd=46;SEATS.forEach((sp,c)=>{if(occupied(c))return;const dist=Math.hypot(sp.x-me.x,sp.y-me.y);if(dist<dd){dd=dist;deskNear=c}})}
   if(toastT>0){toastT-=dt;if(toastT>0)return;toastT=0}
-  let txt=iaObj?'Press E to interact':'';if(me.sit>=0)txt='Press E or move to stand up';else if(deskNear>=0)txt='Press E to sit at '+deskLabel(deskNear);
+  const P=touch?'Tap here to ':'Press E to ';let txt=iaObj?P+'interact':'';if(me.sit>=0)txt=touch?'Tap here or move to stand up':'Press E or move to stand up';else if(deskNear>=0)txt=P+(deskNear>=MEET0?'join the meeting':'sit at '+deskLabel(deskNear));
   ia.className=txt?'on':'';ia.textContent=txt;
 }
 addEventListener('keydown',e=>{
   if(!joined||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
-  if(k==='e'){if(me.sit>=0){me.sit=-1;me.y+=16}else if(deskNear>=0)sitAt(deskNear);else if(iaObj){ia.className='on';ia.textContent=iaObj.msg;toastT=2.8}}
+  if(k==='e')doInteract();
   const i='12345'.indexOf(k);if(i>=0){me.emo={e:EMO[i],t:performance.now()/1000};broadcast('emote',{u:UID,i})}
 });
 requestAnimationFrame(frame);
