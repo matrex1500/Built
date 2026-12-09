@@ -46,6 +46,17 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .sw[aria-checked="true"]{border-color:var(--text)}
 #go,#next{width:100%;font:inherit;font-weight:600;font-size:15px;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .bar button[hidden]{display:none}
+.ib.live{background:rgba(229,72,77,.25);border-color:#e5484d;color:#ff9a9d}
+#screenView{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);width:min(980px,94vw);height:min(600px,calc(100vh - 190px));background:#05070c;border:1px solid rgba(255,255,255,.18);border-radius:12px;z-index:7;overflow:hidden}
+#screenView[hidden]{display:none}
+.sv-h{display:flex;justify-content:space-between;align-items:center;padding:0 10px;height:38px;color:#fff;font-size:13px;background:rgba(255,255,255,.06)}
+.sv-h button{font:inherit;font-size:12px;font-weight:600;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:8px;padding:5px 10px;margin-left:6px;cursor:pointer}
+#svVideo{display:block;width:100%;height:calc(100% - 38px);object-fit:contain;background:#000}
+#shareBanner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;transform:translateX(-50%);padding:8px 12px;font-size:13px;z-index:5;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw}
+#shareBanner[hidden]{display:none}#shareBanner button{font:inherit;font-size:12px;font-weight:600;border:0;border-radius:8px;padding:5px 11px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+/* interface transparency */
+.bar,#chat,#near,.brand,.chip{opacity:var(--uo,1);transition:opacity .2s}
+.bar:hover,.bar:focus-within,#chat:hover,#chat:focus-within,#near:hover,.brand:hover,.chip:hover{opacity:1}
 .bar{flex-wrap:nowrap;gap:6px;padding:7px 8px;max-width:calc(100vw - 20px)}
 .ib{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;min-width:42px;padding:0 11px;border-radius:12px}
 .ib svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -139,7 +150,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .tile .mu[hidden]{display:none}
 @media (max-width:640px){.tile{width:168px;height:95px}.tile.self{width:112px;height:63px}}
 #ia{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:normal;max-width:min(560px,92vw);text-align:center}
-#ia.on{opacity:1;pointer-events:auto;cursor:pointer}
+#ia.on{opacity:var(--uo,1);pointer-events:auto;cursor:pointer}#ia.on:hover{opacity:1}
 @media (pointer:coarse){#ia{font-size:16px;padding:13px 20px}}
 @media (max-width:640px){#near{width:180px;top:calc(env(safe-area-inset-top,0px) + 64px)}#mm{width:140px;height:117px}.bar .hint{display:none}.brand small{display:none}}
 </style>
@@ -149,6 +160,8 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 <div class="brand"><b>Our Office</b><small id="cnt" title="Click for connection details"></small></div>
 <div class="chip" id="room"></div>
 <div class="panel" id="diag" hidden></div>
+<div id="screenView" hidden><div class="sv-h"><b id="svName"></b><span><button id="svFull" type="button">Full screen</button><button id="svClose" type="button" aria-label="Stop watching">&times;</button></span></div><video id="svVideo" autoplay playsinline muted></video></div>
+<div class="panel" id="shareBanner" hidden></div>
 <aside class="panel" id="near" aria-live="polite"></aside>
 <div id="tiles"></div>
 <aside class="panel" id="chat" hidden>
@@ -163,19 +176,20 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
   <button id="mic" type="button" class="ib" hidden aria-label="Microphone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/><path class="slash" d="M3 3l18 18"/></svg><span class="lbl" id="mictx">Mic on</span><i class="dot" id="micdot"></i></button>
   <button id="cam" type="button" class="ib" hidden aria-label="Camera"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/><path class="slash" d="M3 3l18 18"/></svg><span class="lbl" id="camtx">Camera on</span><i class="dot" id="camdot"></i></button>
   <button id="avBtn" type="button" class="ib" aria-label="Avatar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="lbl">Avatar</span></button>
-  <button id="chatBtn" type="button" class="ib" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="lbl">Chat</span><span id="unread" hidden>0</span></button>
+  <button id="shareBtn" type="button" class="ib" aria-label="Share screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 13V8M9.5 10.5L12 8l2.5 2.5"/></svg><span class="lbl" id="shareTx">Share</span></button><button id="chatBtn" type="button" class="ib" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="lbl">Chat</span><span id="unread" hidden>0</span></button>
   <button id="musicBtn" type="button" class="ib" aria-label="Pool music"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
   <button id="setBtn" type="button" class="ib" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
   <button id="st" type="button" class="ib st" aria-label="Status"><span class="dot" id="stdot"></span><span class="lbl" id="sttx">Available</span></button>
 </div>
 <div class="pop" id="popSet" hidden>
   <div class="pl"><label for="vq">Video quality</label><select id="vq" hidden aria-label="Video quality"><option value="hd">HD 720p</option><option value="sd" selected>480p</option><option value="low">Data saver</option></select><small id="vqNote">Turn on the camera first</small></div>
+  <div class="pl"><label for="uiOp">Interface opacity</label><input type="range" id="uiOp" min="25" max="100" value="85"></div>
   <div class="keys">WASD move, E interact, 1 to 5 emotes, Enter chat, H go to my desk</div>
 </div>
 <div class="pop" id="popMusic" hidden>
   <div class="pl"><label for="mOn">Pool music</label><input type="checkbox" id="mOn"></div>
   <div class="pl"><label for="mVol">Volume</label><input type="range" id="mVol" min="0" max="100"></div>
-  <div class="pl"><label>Vibe</label><button type="button" id="mVibe" class="ghost" style="width:auto;margin:0;padding:6px 12px">Chill</button></div>
+  <div class="pl"><label for="mGenre">Music style</label><select id="mGenre"></select></div>
   <small>It plays softly only when you are near the pool.</small>
 </div>
 
@@ -579,7 +593,7 @@ function drawFurn(){
       ctx.fillStyle='#232734';rr(o.x,o.y,o.w,o.h,4);ctx.fill();ctx.fillStyle='#3b4258';ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h*.3,o.w*.3,0,7);ctx.fill();ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h*.7,o.w*.36,0,7);ctx.fill();
       if(Music.audible){const ph=(performance.now()/700)%1;ctx.strokeStyle='rgba(61,220,151,'+(.5*(1-ph))+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h*.7,o.w*.36+ph*14,0,7);ctx.stroke()}
     }else if(o.k==='jukebox'){
-      ctx.fillStyle='#7a2f6b';rr(o.x,o.y,o.w,o.h,10);ctx.fill();ctx.fillStyle='#2a1a30';rr(o.x+4,o.y+6,o.w-8,o.h*.45,6);ctx.fill();ctx.fillStyle='hsl('+[200,40,300][Music.vibeIndex()]+',85%,62%)';ctx.fillRect(o.x+7,o.y+10,o.w-14,5);ctx.fillStyle='#ffd978';for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(o.x+10+k*(o.w-20)/2,o.y+o.h*.78,2.2,0,7);ctx.fill()}
+      ctx.fillStyle='#7a2f6b';rr(o.x,o.y,o.w,o.h,10);ctx.fill();ctx.fillStyle='#2a1a30';rr(o.x+4,o.y+6,o.w-8,o.h*.45,6);ctx.fill();ctx.fillStyle='hsl('+((Music.vibeIndex()*57+200)%360)+',85%,62%)';ctx.fillRect(o.x+7,o.y+10,o.w-14,5);ctx.fillStyle='#ffd978';for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(o.x+10+k*(o.w-20)/2,o.y+o.h*.78,2.2,0,7);ctx.fill()}
     }else if(o.k==='bar'){
       ctx.fillStyle='#8a5a3a';rr(o.x,o.y,o.w,o.h,6);ctx.fill();ctx.fillStyle='#f1e7d6';rr(o.x+2,o.y+2,o.w-4,o.h*.55,4);ctx.fill();
       ['#e5735b','#4cc9f0','#7cc67a','#f2c14e','#c78bff'].forEach((c,k)=>{ctx.fillStyle=c;rr(o.x+14+k*38,o.y-6,6,12,2);ctx.fill()});
@@ -768,14 +782,15 @@ const APP_ID=CFG.APP_ID||'virtual-office-CHANGE-ME-9f3k';   // change this to yo
 const ROOM=(location.hash.slice(1)||'main').replace(/[^\w-]/g,'').slice(0,30)||'main';
 const UID=Math.random().toString(36).slice(2,10);
 let bc=null,sendFns=[],p2pOn=false,lastSent='',lastTs=0;
-function snap(){return{u:UID,name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,status:me.status,mic:media.mic,cam:media.cam,l:me.look,s:me.sit>=0?me.sit+1:0}}
+function snap(){return{u:UID,name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,status:me.status,mic:media.mic,cam:media.cam,l:me.look,s:me.sit>=0?me.sit+1:0,sc:myShare.stream?myShare.stream.id:''}}
 function netLabel(){$('cnt').textContent=(npcs.length+1)+' online '+(hubState==='connected'?'(connected)':p2pOn?'(P2P)':'(this device only)')}
 function onState(d){
   if(!d||d.u===UID||typeof d.u!=='string')return;
   let n=npcs.find(q=>q.id===d.u);
   if(!n){n={id:d.u,x:+d.x||0,y:+d.y||0,moving:false,remote:true};npcs.push(n)}
   n.name=String(d.name||'Guest').slice(0,20);n.color=/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#6cc7ff';
-  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=d.status==='Busy'?'Busy':'Available';n.mic=!!d.mic;n.cam=!!d.cam;n.look=cleanLook(d.l);n.sit=(+d.s>0&&+d.s<=SEATS.length)?(+d.s-1):-1;n.color=TOPC[n.look[6]];n.seen=Date.now();
+  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=d.status==='Busy'?'Busy':'Available';n.mic=!!d.mic;n.cam=!!d.cam;{const pre=n.scid;n.scid=(typeof d.sc==='string'&&/^[\w{}-]{4,80}$/.test(d.sc))?d.sc:'';if(n.scid!==pre&&typeof meshResolve==='function')meshResolve(n.id)}
+  n.look=cleanLook(d.l);n.sit=(+d.s>0&&+d.s<=SEATS.length)?(+d.s-1):-1;n.color=TOPC[n.look[6]];n.seen=Date.now();
 }
 function onEmote(d){if(!d||d.u===UID)return;const n=npcs.find(q=>q.id===d.u);if(n&&d.i>=0&&d.i<5)n.emo={e:EMO[d.i],t:performance.now()/1000}}
 function onBye(d){if(!d)return;const i=npcs.findIndex(q=>q.id===d.u);if(i>=0)npcs.splice(i,1)}
@@ -930,7 +945,7 @@ function updateTiles(){
   for(const n of nearList){want.add(n.id);setTile(tileFor(n.id,false),{name:n.name,color:n.color,uid:n.id,stream:streams[n.id],cam:n.cam,mic:n.mic,dist:Math.hypot(n.x-me.x,n.y-me.y)})}
   for(const [id,t] of [...tileEls])if(!want.has(id)){t.v.srcObject=null;t.el.remove();tileEls.delete(id)}
 }
-setInterval(()=>{if(joined){updateTiles();meshTick();Music.update(poolLevel())}},250);
+setInterval(()=>{if(joined){updateTiles();meshTick();Music.update(poolLevel());updateScreens()}},250);
 /* ---------- Chat and file sharing ---------- */
 const MAXF=10*1024*1024,p2pFiles={},seenIds=new Set();
 let scope='all',unread=0,chatOpen=false;
@@ -1060,12 +1075,16 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();if(joined&&e.dataTransfer&&e.dataTransfer.files[0])sendFile(e.dataTransfer.files[0])});
 /* ---------- Pool music (generated in the browser, no audio files) ---------- */
 const Music=(()=>{
-  const VIBES=[
-    {n:'Chill',bpm:66,wave:'sine',prog:[[0,[0,4,7,11]],[9,[0,3,7,10]],[5,[0,4,7,11]],[7,[0,4,7,9]]]},
-    {n:'Sunny',bpm:92,wave:'triangle',prog:[[0,[0,4,7,12]],[7,[0,4,7,12]],[9,[0,3,7,12]],[5,[0,4,7,12]]]},
-    {n:'Midnight',bpm:54,wave:'sine',prog:[[0,[0,3,7,10]],[8,[0,4,7,11]],[5,[0,3,7,10]],[7,[0,4,7,10]]]}];
-  let ac=null,master=null,wet=null,timer=null,nextT=0,bar=0,beat=0,vibe=0,on=true,vol=.35,target=0,quiet=0,aud=false,notes=0;
-  try{const sv=JSON.parse(localStorage.getItem('vo-music')||'{}');if(typeof sv.on==='boolean')on=sv.on;if(sv.vol>=0&&sv.vol<=1)vol=sv.vol;if(sv.vibe>=0&&sv.vibe<VIBES.length)vibe=sv.vibe|0}catch(e){}
+  const SCALES={major:[0,2,4,7,9],hijaz:[0,1,4,5,7,8,10]};
+  const G=[
+    {n:'Chill',bpm:66,wave:'sine',swing:0,arp:.5,bass:'x...............',prog:[[0,[0,4,7,11]],[9,[0,3,7,10]],[5,[0,4,7,11]],[7,[0,4,7,9]]]},
+    {n:'Lo-fi',bpm:76,wave:'triangle',swing:.14,arp:.3,lp:1300,bass:'x.....x.x.......',perc:{k:'x.......x.x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},prog:[[2,[0,3,7,10]],[7,[0,4,7,10]],[0,[0,4,7,11]],[9,[0,3,7,10]]]},
+    {n:'Tropical',bpm:100,wave:'triangle',swing:0,arp:.8,mel:'marimba',bass:'x...x...x...x...',perc:{k:'x...x...x...x...',h:'x.xxx.xxx.xxx.xx'},prog:[[0,[0,4,7,9]],[5,[0,4,7,9]],[7,[0,4,7,10]],[0,[0,4,7,9]]]},
+    {n:'Jazz lounge',bpm:88,wave:'sine',swing:.3,arp:.35,walk:true,perc:{h:'x.....x.x.....x.'},prog:[[2,[0,3,7,10,14]],[7,[0,4,7,10,14]],[0,[0,4,7,11,14]],[9,[0,3,7,10,14]]]},
+    {n:'Oriental',bpm:92,wave:'triangle',swing:0,arp:.65,mel:'oud',scale:'hijaz',root:50,bass:'x...x...x.......',perc:{d:'D.T.T.D.D.T.T.k.'},prog:[[0,[0,7,12]],[0,[0,7,12]],[0,[0,7,12]],[-1,[0,7,12]]]},
+    {n:'Ambient',bpm:48,wave:'sine',swing:0,arp:.07,slow:true,prog:[[0,[0,7,11,16]],[5,[0,7,11,16]],[9,[0,7,10,15]],[7,[0,7,11,14]]]}];
+  let ac=null,master=null,wet=null,nbuf=null,timer=null,nextT=0,step=0,melI=3,vibe=0,on=true,vol=.35,target=0,quiet=0,aud=false,notes=0;
+  try{const sv=JSON.parse(localStorage.getItem('vo-music')||'{}');if(typeof sv.on==='boolean')on=sv.on;if(sv.vol>=0&&sv.vol<=1)vol=sv.vol;if(sv.vibe>=0&&sv.vibe<G.length)vibe=sv.vibe|0}catch(e){}
   const save=()=>{try{localStorage.setItem('vo-music',JSON.stringify({on,vol,vibe}))}catch(e){}};
   const mtof=m=>440*Math.pow(2,(m-69)/12);
   function ensure(){
@@ -1076,8 +1095,8 @@ const Music=(()=>{
       const len=Math.floor(ac.sampleRate*2.4),buf=ac.createBuffer(2,len,ac.sampleRate);
       for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
       const conv=ac.createConvolver();conv.buffer=buf;wet=ac.createGain();wet.gain.value=.4;wet.connect(conv);conv.connect(master);
-      const nb=ac.createBuffer(1,Math.floor(ac.sampleRate*2),ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-      const ns=ac.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.6;const ng=ac.createGain();ng.gain.value=.045;ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start();
+      nbuf=ac.createBuffer(1,Math.floor(ac.sampleRate*2),ac.sampleRate);const nd=nbuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+      const ns=ac.createBufferSource();ns.buffer=nbuf;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.6;const ng=ac.createGain();ng.gain.value=.04;ns.connect(bp);bp.connect(ng);ng.connect(master);ns.start();
       return true;
     }catch(e){ac=null;return false}
   }
@@ -1086,20 +1105,40 @@ const Music=(()=>{
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+Math.min(1.2,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(fl);fl.connect(g);g.connect(master);g.connect(wet);o.start(t);o.stop(t+dur+.1);notes++;
   }
+  function noiseHit(t,dur,gain,type,freq,q){
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;
+    g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random());s.stop(t+dur+.02);notes++;
+  }
+  function drum(t,f0,f1,dur,gain){
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);notes++;
+  }
   function schedule(){
-    const v=VIBES[vibe],spb=60/v.bpm;
+    const g=G[vibe],spb=60/g.bpm,sp=spb/4,sc=SCALES[g.scale||'major'];
     while(nextT<ac.currentTime+1.5){
-      const pr=v.prog[bar%4],base=48+pr[0],iv=pr[1];
-      if(beat%4===0){iv.forEach(i=>note(mtof(base+i),nextT,spb*4.4,.05,v.wave,900));note(mtof(base-12),nextT,spb*3.8,.07,'sine',300)}
-      if(Math.random()<.78){const n=iv[Math.floor(Math.random()*iv.length)]+12+(Math.random()<.35?12:0);note(mtof(base+n),nextT+(Math.random()<.4?spb*.5:0),spb*1.6,.035,'triangle',2200)}
-      nextT+=spb;beat++;if(beat%4===0)bar++;
+      const st=step%16,bar=Math.floor(step/16)%4,pr=g.prog[bar],base=(g.root||48)+pr[0],iv=pr[1],t=nextT+((st%2)?g.swing*sp:0);
+      if(st===0){iv.forEach(i=>note(mtof(base+i),t,spb*(g.slow?7.5:4.2),g.slow?.04:.045,g.wave,g.lp||900));note(mtof(base-12),t,spb*3.8,.07,'sine',300)}
+      else if(g.bass&&g.bass[st]==='x')note(mtof(base-12),t,spb*.9,.07,'sine',300);
+      if(g.walk&&st>0&&st%4===0){const w=[0,iv[1],iv[2],iv[1]-1][st/4];note(mtof(base-12+w),t,spb*.95,.09,'sine',320)}
+      if(st%2===0&&Math.random()<g.arp){
+        if(g.mel==='oud'){melI=Math.max(0,Math.min(sc.length*2-1,melI+Math.floor(Math.random()*5)-2));note(mtof(base+12+sc[melI%sc.length]+12*Math.floor(melI/sc.length)),t,spb*.8,.06,'triangle',2600)}
+        else if(g.mel==='marimba'){note(mtof(base+sc[Math.floor(Math.random()*sc.length)]+(Math.random()<.4?24:12)),t,spb*.55,.06,'sine',3200)}
+        else{const n=iv[Math.floor(Math.random()*iv.length)]+12+(Math.random()<.35?12:0);note(mtof(base+n),t,spb*1.6,.035,'triangle',2200)}
+      }
+      const p=g.perc||{};
+      if(p.k&&p.k[st]==='x')drum(t,130,45,.16,.2);
+      if(p.s&&p.s[st]==='x')noiseHit(t,.14,.06,'highpass',1800);
+      if(p.h&&p.h[st]==='x')noiseHit(t,.04,.03,'highpass',7000);
+      if(p.d){const c=p.d[st];if(c==='D')drum(t,170,95,.18,.18);else if(c==='T')noiseHit(t,.05,.05,'bandpass',3200,2);else if(c==='k')noiseHit(t,.03,.03,'bandpass',4200,2)}
+      nextT+=sp;step++;
     }
   }
   function run(){try{if(ac&&ac.state==='running'){if(nextT<ac.currentTime)nextT=ac.currentTime+.15;schedule()}}catch(e){}}
+  const setG=i=>{vibe=((i%G.length)+G.length)%G.length;step=0;melI=3;save()};
   return {
     get audible(){return aud},
-    vibeIndex:()=>vibe,vibeName:()=>VIBES[vibe].n,
-    vibeNext(){vibe=(vibe+1)%VIBES.length;bar=0;beat=0;save()},
+    genres:()=>G.map(g=>g.n),vibeIndex:()=>vibe,vibeName:()=>G[vibe].n,
+    vibeNext(){setG(vibe+1)},setGenre:setG,
     setOn(b){on=!!b;save()},setVol(v){vol=Math.max(0,Math.min(1,v));save()},isOn:()=>on,getVol:()=>vol,
     unlock(){if(ensure()&&ac.state==='suspended')ac.resume()},
     update(level){
@@ -1167,6 +1206,7 @@ addEventListener('keydown',e=>{if(!joined||/INPUT|TEXTAREA|SELECT/.test(e.target
 /* ---------- Voice and video: own WebRTC, signalled through the hub ---------- */
 /* MESH START */
 const meshPeers=new Map();let turnDone=!TURN_API_URL,meshBig=false;
+const screens={},watching=new Set(),dismissed=new Set(),myShare={stream:null};
 const meshOn=()=>!!(SUPABASE_URL&&SUPABASE_KEY)&&hubState==='connected'&&typeof RTCPeerConnection==='function';
 const iceOk=pc=>pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed';
 const linked=uid=>{const p=meshPeers.get(uid);return !!(p&&iceOk(p.pc))||!!routes[uid]};
@@ -1189,13 +1229,19 @@ function meshGet(uid){
     try{p.making=true;const o=await pc.createOffer();await pc.setLocalDescription(o);meshSignal(uid,{d:{type:o.type,sdp:o.sdp}})}
     catch(e){console.warn('negotiation',e)}finally{p.making=false}
   };
-  pc.ontrack=e=>{streams[uid]=e.streams[0]||(p.rs=p.rs||new MediaStream(),p.rs.addTrack(e.track),p.rs)};
+  pc.ontrack=e=>{
+    p.rs=p.rs||{};let st=e.streams[0];
+    if(!st){st=new MediaStream([e.track])}
+    p.rs[st.id]=st;st.onremovetrack=()=>{if(!st.getTracks().length){delete p.rs[st.id];meshResolve(uid)}};
+    meshResolve(uid);
+  };
   pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed'&&p.tries++<3){try{pc.restartIce()}catch(e){}}};
   meshPeers.set(uid,p);return p;
 }
 async function meshOnSignal(from,msg){
   if(!msg||typeof msg!=='object')return;
   const p=meshGet(from);if(!p)return;const pc=p.pc;
+  if(typeof msg.w==='number'){p.watch=msg.w===1;if(p.watch){p.last=Date.now();meshAddScreen(p)}else meshRemoveScreen(p);return}
   try{
     const d=msg.d;
     if(d&&typeof d.sdp==='string'&&(d.type==='offer'||d.type==='answer')){
@@ -1215,14 +1261,38 @@ function meshAddLocal(p){
 }
 function meshTick(){
   if(!meshOn()||!turnDone)return;
-  const now=Date.now(),want=new Set(),big=nearList.length>=5;
+  const now=Date.now(),want=new Set(),wm=new Set(),big=nearList.length>=5;
   if(big!==meshBig){meshBig=big;meshPeers.forEach(p=>p.pc.getSenders().filter(x=>x.track&&x.track.kind==='video').forEach(meshQuality))}
-  nearList.forEach(n=>{if(media.stream||n.mic||n.cam)want.add(n.id)});
-  want.forEach(uid=>{const p=meshGet(uid);if(p){p.last=now;meshAddLocal(p)}});
+  nearList.forEach(n=>{if(media.stream||n.mic||n.cam){want.add(n.id);wm.add(n.id)}});
+  watching.forEach(uid=>want.add(uid));meshPeers.forEach((p,uid)=>{if(p.watch)want.add(uid)});
+  want.forEach(uid=>{const p=meshGet(uid);if(!p)return;p.last=now;if(wm.has(uid))meshAddLocal(p);else if(p.added.size)meshRemoveLocal(p);
+    if(watching.has(uid)&&!screens[uid]&&now-(p.wsent||0)>4000){p.wsent=now;meshSignal(uid,{w:1})}});
   meshPeers.forEach((p,uid)=>{
-    if(!npcs.some(n=>n.id===uid)||(!want.has(uid)&&now-p.last>6000)){try{p.pc.close()}catch(e){}meshPeers.delete(uid);delete streams[uid]}
+    if(!npcs.some(n=>n.id===uid)||(!want.has(uid)&&now-p.last>6000)){try{p.pc.close()}catch(e){}meshPeers.delete(uid);delete streams[uid];delete screens[uid];watching.delete(uid)}
   });
 }
+function meshResolve(uid){
+  const p=meshPeers.get(uid);if(!p)return;
+  const n=npcs.find(q=>q.id===uid),sid=(n&&n.scid)||'';let cam=null,scr=null;
+  for(const id in (p.rs||{})){if(sid&&id===sid)scr=p.rs[id];else if(!cam)cam=p.rs[id]}
+  if(cam)streams[uid]=cam;else delete streams[uid];
+  if(scr)screens[uid]=scr;else delete screens[uid];
+}
+function meshAddScreen(p){
+  if(!myShare.stream||p.screenSender)return;
+  const t=myShare.stream.getVideoTracks()[0];if(!t)return;
+  p.screenSender=p.pc.addTrack(t,myShare.stream);
+  try{const pa=p.screenSender.getParameters();pa.encodings=(pa.encodings&&pa.encodings.length)?pa.encodings:[{}];pa.encodings[0].maxBitrate=1500000;p.screenSender.setParameters(pa).catch(()=>{})}catch(e){}
+}
+function meshRemoveScreen(p){if(p.screenSender){try{p.pc.removeTrack(p.screenSender)}catch(e){}p.screenSender=null}}
+function meshRemoveLocal(p){
+  if(!media.stream){p.added.clear();return}
+  const ids=new Set(media.stream.getTracks().map(t=>t.id));
+  p.pc.getSenders().forEach(sd=>{if(sd.track&&ids.has(sd.track.id)){try{p.pc.removeTrack(sd)}catch(e){}}});
+  p.added.clear();
+}
+function startWatch(uid){watching.add(uid);dismissed.delete(uid);const p=meshGet(uid);if(p){p.last=Date.now();p.wsent=Date.now();meshSignal(uid,{w:1})}}
+function stopWatch(uid){watching.delete(uid);delete screens[uid];meshSignal(uid,{w:0})}
 /* MESH END */
 /* ---------- Hub: Supabase Realtime (works through firewalls) ---------- */
 let hub=null,hubState=(SUPABASE_URL&&SUPABASE_KEY)?'connecting':'off',hubUsers=0,hubErr='',hubLast=0,hubT=null,hubData=null,hubRtt=0;
@@ -1316,12 +1386,57 @@ $('sLink').onclick=()=>{
 const POPS=['popSet','popMusic'];
 function togglePop(id){POPS.forEach(p=>{$(p).hidden=p!==id?true:!$(p).hidden})}
 $('setBtn').onclick=e=>{e.stopPropagation();togglePop('popSet')};
-$('musicBtn').onclick=e=>{e.stopPropagation();togglePop('popMusic');$('mOn').checked=Music.isOn();$('mVol').value=Math.round(Music.getVol()*100);$('mVibe').textContent=Music.vibeName()};
+$('musicBtn').onclick=e=>{e.stopPropagation();togglePop('popMusic');$('mOn').checked=Music.isOn();$('mVol').value=Math.round(Music.getVol()*100);$('mGenre').value=String(Music.vibeIndex())};
 document.addEventListener('click',e=>{if(!e.target.closest('.pop'))POPS.forEach(p=>{$(p).hidden=true})});
 $('mOn').onchange=()=>Music.setOn($('mOn').checked);
 $('mVol').oninput=()=>Music.setVol($('mVol').value/100);
-$('mVibe').onclick=()=>{Music.vibeNext();$('mVibe').textContent=Music.vibeName()};
+Music.genres().forEach((n,k)=>$('mGenre').add(new Option(n,String(k))));$('mGenre').value=String(Music.vibeIndex());
+$('mGenre').onchange=()=>Music.setGenre(+$('mGenre').value);
 setInterval(()=>{$('musicBtn').style.color=Music.audible?'var(--accent)':''},500);
+/* ---------- screen share: button, viewer, banner ---------- */
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))$('shareBtn').hidden=true;
+async function toggleShare(){
+  if(myShare.stream){stopShare();return}
+  if(!meshOn()){say('Screen sharing needs the connection hub (Supabase) to be connected');return}
+  try{
+    const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false});
+    myShare.stream=st;const t=st.getVideoTracks()[0];try{t.contentHint='detail'}catch(e){}
+    t.onended=()=>stopShare();
+    $('shareBtn').classList.add('live');$('shareTx').textContent='Stop';lastSent='';
+    meshPeers.forEach(p=>{if(p.watch)meshAddScreen(p)});
+    say('You are sharing your screen. Teammates can press Watch to see it');
+  }catch(e){say(e&&e.name==='NotAllowedError'?'Screen sharing was cancelled':'Screen sharing is not available here')}
+}
+function stopShare(){
+  if(!myShare.stream)return;
+  myShare.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});myShare.stream=null;
+  meshPeers.forEach(meshRemoveScreen);$('shareBtn').classList.remove('live');$('shareTx').textContent='Share';lastSent='';
+}
+$('shareBtn').onclick=toggleShare;
+$('svClose').onclick=()=>{const cur=[...watching].find(u=>screens[u]);if(cur){dismissed.add(cur);stopWatch(cur)}};
+$('svFull').onclick=()=>{const v=$('svVideo');if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})};
+let bannerKey='';
+function updateScreens(){
+  const sharers=npcs.filter(n=>n.scid);
+  sharers.forEach(n=>{if(!watching.has(n.id)&&!dismissed.has(n.id)&&nearList.includes(n))startWatch(n.id)});
+  [...watching].forEach(u=>{const n=npcs.find(q=>q.id===u);if(!n||!n.scid){watching.delete(u);delete screens[u]}});
+  [...dismissed].forEach(u=>{const n=npcs.find(q=>q.id===u);if(!n||!n.scid)dismissed.delete(u)});
+  const cur=[...watching].find(u=>screens[u]),sv=$('screenView');
+  if(cur){const n=npcs.find(q=>q.id===cur);$('svName').textContent=(n?n.name:'Teammate')+'\u2019s screen';if($('svVideo').srcObject!==screens[cur])$('svVideo').srcObject=screens[cur];sv.hidden=false}
+  else{sv.hidden=true;if($('svVideo').srcObject)$('svVideo').srcObject=null}
+  const items=[];
+  if(myShare.stream)items.push({t:'You are sharing your screen',b:'Stop',f:stopShare});
+  sharers.forEach(n=>{if(watching.has(n.id)){if(!screens[n.id])items.push({t:'Connecting to '+n.name+'\u2019s screen...'})}else items.push({t:n.name+' is sharing their screen',b:'Watch',f:()=>startWatch(n.id)})});
+  const key=items.map(i=>i.t+'|'+(i.b||'')).join('#');
+  if(key!==bannerKey){
+    bannerKey=key;const bn=$('shareBanner');bn.textContent='';bn.hidden=!items.length;
+    items.forEach(i=>{const w=document.createElement('span');w.textContent=i.t+' ';if(i.b){const b=document.createElement('button');b.type='button';b.textContent=i.b;b.onclick=i.f;w.appendChild(b)}bn.appendChild(w)});
+  }
+}
+/* ---------- interface transparency ---------- */
+function setUiOpacity(v){document.documentElement.style.setProperty('--uo',String(Math.max(.25,Math.min(1,v/100))));try{localStorage.setItem('vo-ui',String(v))}catch(e){}}
+{let u=85;try{const sv=+localStorage.getItem('vo-ui');if(sv>=25&&sv<=100)u=sv}catch(e){}$('uiOp').value=u;setUiOpacity(u)}
+$('uiOp').oninput=()=>setUiOpacity(+$('uiOp').value);
 const ia=document.createElement('div');ia.id='ia';document.body.appendChild(ia);
 let iaObj=null,toastT=0;
 ia.onclick=()=>doInteract();
