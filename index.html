@@ -87,6 +87,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
 .ib .slash{display:none}.ib.off{background:rgba(229,72,77,.22);border-color:rgba(229,72,77,.65);color:#ff9a9d}.ib.off .slash{display:block}
 .ib.join{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar #pendBadge{position:absolute;top:1px;right:1px;background:#ff5d5d;color:#fff;border-radius:999px;font-size:10px;padding:1px 5px}.bar #pendBadge[hidden]{display:none}
 .bar #unread{position:absolute;top:1px;right:1px;margin:0;font-size:10px;padding:1px 5px}
 .pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 76px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;min-width:240px;max-width:92vw;z-index:6;font-size:13px;color:var(--pink)}
 .pop[hidden]{display:none}.pl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
@@ -200,7 +201,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
     <button id="shareBtn" type="button" class="ib" aria-label="Share screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 13V8M9.5 10.5L12 8l2.5 2.5"/></svg><span class="lbl" id="shareTx">Share</span></button><button id="chatBtn" type="button" class="ib" aria-label="Chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="lbl">Chat</span><span id="unread" hidden>0</span></button>
   <button id="peopleBtn" type="button" class="ib" aria-label="People"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lbl">People</span></button>
   <button id="musicBtn" type="button" class="ib" aria-label="Pool music"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
-  <button id="setBtn" type="button" class="ib" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+  <button id="setBtn" type="button" class="ib" aria-label="Settings"><span id="pendBadge" hidden>0</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
   <button id="st" type="button" class="ib st" aria-label="Status"><span class="dot" id="stdot"></span><span class="lbl" id="sttx">Available</span></button>
 </div>
 <div class="pop" id="popSet" hidden>
@@ -254,11 +255,14 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
     <div id="auForm" hidden>
       <p id="auSub">Use your work email. New here? Create an account and an admin will approve you.</p>
       <div id="auName" hidden><label for="auN">Your name</label><input class="fld" id="auN" maxlength="20" autocomplete="name"></div>
-      <label for="auE">Email</label><input class="fld" id="auE" type="email" autocomplete="username">
-      <label for="auP">Password (at least 6 characters)</label><input class="fld" id="auP" type="password" autocomplete="current-password">
+      <div id="auCreds">
+        <label for="auE">Email</label><input class="fld" id="auE" type="email" autocomplete="username">
+        <label for="auP">Password (at least 6 characters)</label><input class="fld" id="auP" type="password" autocomplete="current-password">
+      </div>
       <div id="auMsg" role="alert"></div>
       <button id="auGo" type="button" class="primaryb">Sign in</button>
       <button id="auSwitch" type="button" class="linkb">New here? Create an account</button>
+      <button id="auGuest" type="button" class="linkb">Just visiting? Join as a guest (only your name)</button>
     </div>
     <div id="auPending" hidden>
       <p id="auPendText">Your account is waiting for an admin to approve it. You will get in as soon as that happens.</p>
@@ -277,6 +281,7 @@ html,body{height:100%;margin:0;background:#141a26;font-family:"Plus Jakarta Sans
     <label for="adDrive">Google Drive script URL</label><input class="fld" id="adDrive" autocomplete="off">
     <label for="adCode">Drive team code</label><input class="fld" id="adCode" type="password" autocomplete="off">
     <button id="adSave" type="button" class="ghost sm">Save settings</button>
+    <label class="chk"><input type="checkbox" id="adGuests"> Allow guests (anyone can enter with just a name, with limited access)</label>
     <h3>Announcement</h3>
     <input class="fld" id="adAnn" maxlength="400" placeholder="Write a message for the whole team" autocomplete="off">
     <button id="adAnnGo" type="button" class="ghost sm">Send announcement</button>
@@ -748,7 +753,7 @@ function avatar(e,t,near){
   if(near){ctx.strokeStyle='#3ddc97';ctx.globalAlpha=.55+.3*Math.sin(t*4);ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(x,y+2,19,9,0,0,7);ctx.stroke();ctx.globalAlpha=1}
   drawLook(ctx,x,y,L,t,e.moving&&!(e.sit>=0),e.face,1,e.sit>=0);
   if(!(e.sit>=0)&&inWater(e)){ctx.save();ctx.fillStyle='rgba(40,150,200,.55)';ctx.beginPath();ctx.ellipse(x,y-5,15,9,0,0,7);ctx.fill();const k=(t*1.5)%1;ctx.strokeStyle='rgba(255,255,255,'+(.7*(1-k))+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y-4,10+k*12,5+k*6,0,0,7);ctx.stroke();ctx.restore()}
-  const nm=e.name||'You';ctx.font='600 12px "Plus Jakarta Sans",system-ui,sans-serif';ctx.direction='ltr';ctx.textAlign='center';ctx.textBaseline='middle';
+  const nm=(e.name||'You')+((e.guest||(e===me&&isGuest()))?' (guest)':'');ctx.font='600 12px "Plus Jakarta Sans",system-ui,sans-serif';ctx.direction='ltr';ctx.textAlign='center';ctx.textBaseline='middle';
   const w=ctx.measureText(nm).width+26;ctx.fillStyle='rgba(14,19,29,.82)';rr(x-w/2,y-68,w,19,9.5);ctx.fill();
   ctx.fillStyle=stCol(e.status);ctx.beginPath();ctx.arc(x-w/2+10,y-58.5,3.2,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.fillText(nm,x+4,y-58);
@@ -835,7 +840,7 @@ function enter(){
   if(!SECURE){TEAM=$('tc').value.trim();try{localStorage.setItem('vo-code',TEAM)}catch(e){}}$('libBtn').hidden=!(DRIVE_URL&&TEAM);
   $('join').style.display='none';
   if(entered){try{lastSent=''}catch(e){}return}
-  entered=true;joined=true;startedAt=Date.now();me.desk=SECURE?((AUTH.profile&&Number.isInteger(AUTH.profile.desk))?AUTH.profile.desk:-1):empIndex(me.name);if(me.desk>=0){sitAt(me.desk);setTimeout(()=>say('Welcome, '+me.name+'. This is your desk. Press H anytime to return to it'),700)}else me.x+=Math.random()*120-60;connect();if(SECURE)loadHistory();
+  entered=true;joined=true;startedAt=Date.now();me.desk=SECURE?((AUTH.profile&&Number.isInteger(AUTH.profile.desk))?AUTH.profile.desk:-1):empIndex(me.name);if(me.desk>=0){sitAt(me.desk);setTimeout(()=>say('Welcome, '+me.name+'. This is your desk. Press H anytime to return to it'),700)}else me.x+=Math.random()*120-60;connect();if(SECURE&&!isGuest())loadHistory();
   $('cnt').textContent=(npcs.length+1)+' online';nearKey='';updateNear();updateRoom();
 }
 setTimeout(()=>{
@@ -855,14 +860,14 @@ const APP_ID=CFG.APP_ID||'virtual-office-CHANGE-ME-9f3k';   // change this to yo
 const ROOM=(location.hash.slice(1)||'main').replace(/[^\w-]/g,'').slice(0,30)||'main';
 const UID=Math.random().toString(36).slice(2,10);
 let bc=null,sendFns=[],p2pOn=false,lastSent='',lastTs=0;
-function snap(){return{u:UID,name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,status:me.status,nt:me.note||'',mic:media.mic,cam:media.cam,l:me.look,s:me.sit>=0?me.sit+1:0,sc:myShare.stream?myShare.stream.id:''}}
+function snap(){return{u:UID,name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,status:me.status,g:isGuest()?1:0,nt:me.note||'',mic:media.mic,cam:media.cam,l:me.look,s:me.sit>=0?me.sit+1:0,sc:myShare.stream?myShare.stream.id:''}}
 function netLabel(){$('cnt').textContent=(npcs.length+1)+' online '+(hubState==='connected'?'(connected)':p2pOn?'(P2P)':'(this device only)')}
 function onState(d){
   if(!d||d.u===UID||typeof d.u!=='string')return;
   let n=npcs.find(q=>q.id===d.u);
   if(!n){n={id:d.u,x:+d.x||0,y:+d.y||0,moving:false,remote:true};npcs.push(n)}
   n.name=String(d.name||'Guest').slice(0,20);n.color=/^#[0-9a-f]{6}$/i.test(d.color)?d.color:'#6cc7ff';
-  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=STC[d.status]?d.status:'Available';n.note=clean(d.nt,24);n.mic=!!d.mic;n.cam=!!d.cam;{const pre=n.scid;n.scid=(typeof d.sc==='string'&&/^[\w{}-]{4,80}$/.test(d.sc))?d.sc:'';if(n.scid!==pre&&typeof meshResolve==='function')meshResolve(n.id)}
+  n.tx=+d.x||0;n.ty=+d.y||0;n.face=d.face===-1?-1:1;n.status=STC[d.status]?d.status:'Available';n.guest=!!d.g;n.note=clean(d.nt,24);n.mic=!!d.mic;n.cam=!!d.cam;{const pre=n.scid;n.scid=(typeof d.sc==='string'&&/^[\w{}-]{4,80}$/.test(d.sc))?d.sc:'';if(n.scid!==pre&&typeof meshResolve==='function')meshResolve(n.id)}
   n.look=cleanLook(d.l);n.sit=(+d.s>0&&+d.s<=SEATS.length)?(+d.s-1):-1;n.color=TOPC[n.look[6]];n.seen=Date.now();
 }
 function onEmote(d){if(!d||d.u===UID)return;const n=npcs.find(q=>q.id===d.u);if(n&&d.i>=0&&d.i<5)n.emo={e:EMO[d.i],t:performance.now()/1000}}
@@ -1258,7 +1263,7 @@ const inMeet=e=>e.sit>=MEET0&&e.sit<MEET0+MSEATS.length;
 const POOL=furn.find(o=>o.k==='pool');
 const inWater=e=>!!POOL&&e.x>POOL.x+4&&e.x<POOL.x+POOL.w-4&&e.y>POOL.y+4&&e.y<POOL.y+POOL.h-4;
 const occupied=code=>npcs.some(n=>n.sit===code);
-function sitCode(c){const sp=SEATS[c];me.x=sp.x;me.y=sp.y;me.sit=c;me.face=1;me.moving=false}
+function sitCode(c){if(isGuest()&&c<MEET0+MSEATS.length){say('Desks and the meeting table are for the team. Guests can use the lounge and the pool');return}const sp=SEATS[c];me.x=sp.x;me.y=sp.y;me.sit=c;me.face=1;me.moving=false}
 const sitAt=sitCode;
 function standUp(){const st=me.sit>=0?SEATS[me.sit]:null;me.sit=-1;me.x+=st&&st.ox||0;me.y+=st?st.out:16}
 function doInteract(){
@@ -1278,8 +1283,8 @@ cv.addEventListener('pointerup',e=>{if(joined&&performance.now()-tapT<350&&Math.
 function tapAt(wx,wy){
   if(me.sit>=0){if(Math.hypot(wx-me.x,wy-me.y+14)<26)standUp();return}
   let best=-1,bd=26;
-  SEATS.forEach((sp,c)=>{const d=Math.hypot(wx-sp.x,wy-(sp.y-10));if(d<bd&&!occupied(c)){bd=d;best=c}});
-  DESKS.forEach((o,i)=>{if(wx>o.x-6&&wx<o.x+o.w+6&&wy>o.y-6&&wy<o.y+o.h+6&&!occupied(i))best=i});
+  SEATS.forEach((sp,c)=>{const d=Math.hypot(wx-sp.x,wy-(sp.y-10));if(d<bd&&!occupied(c)&&!(isGuest()&&c<MEET0+MSEATS.length)){bd=d;best=c}});
+  DESKS.forEach((o,i)=>{if(wx>o.x-6&&wx<o.x+o.w+6&&wy>o.y-6&&wy<o.y+o.h+6&&!occupied(i)&&!isGuest())best=i});
   if(best>=0){const sp=SEATS[best];if(Math.hypot(sp.x-me.x,sp.y-me.y)<330)sitCode(best);else say('Walk a little closer, then tap the chair');return}
   for(const o of furn){if(!o.msg)continue;if(wx>o.x-8&&wx<o.x+o.w+8&&wy>o.y-8&&wy<o.y+o.h+8){
     if(Math.hypot(o.x+o.w/2-me.x,o.y+o.h/2-me.y)<Math.max(o.w,o.h)/2+120)useObject(o);else say('Walk a little closer to use it');return}}
@@ -1323,7 +1328,7 @@ function meshGet(uid){
 async function meshOnSignal(from,msg){
   if(!msg||typeof msg!=='object')return;
   const p=meshGet(from);if(!p)return;const pc=p.pc;
-  if(typeof msg.w==='number'){p.watch=msg.w===1;if(p.watch){p.last=Date.now();meshAddScreen(p)}else meshRemoveScreen(p);return}
+  if(typeof msg.w==='number'){const who=npcs.find(q=>q.id===from);if(msg.w===1&&!(who&&!who.guest))return;p.watch=msg.w===1;if(p.watch){p.last=Date.now();meshAddScreen(p)}else meshRemoveScreen(p);return}
   try{
     const d=msg.d;
     if(d&&typeof d.sdp==='string'&&(d.type==='offer'||d.type==='answer')){
@@ -1378,14 +1383,18 @@ function stopWatch(uid){watching.delete(uid);delete screens[uid];meshSignal(uid,
 /* MESH END */
 /* ---------- Hub: Supabase Realtime (works through firewalls) ---------- */
 let hub=null,hubState=(SUPABASE_URL&&SUPABASE_KEY)?'connecting':'off',hubUsers=0,hubErr='',hubLast=0,hubT=null,hubData=null,hubRtt=0;
+let teamHub=null,teamErr='';
 function hubSend(ev,d){
-  if(!hub||hubState!=='connected')return;
+  if(hubState!=='connected')return;
+  const toTeam=!!teamHub&&(ev==='cfg'||(ev==='chat'&&d&&d.scope!=='near'));
+  if(ev==='kick'&&teamHub){try{teamHub.send({type:'broadcast',event:'kick',payload:d})}catch(e){}}
+  const tgt=toTeam?teamHub:hub;if(!tgt)return;
   if(ev==='state'){
     hubData=d;if(hubT)return;
     hubT=setTimeout(()=>{hubT=null;hubLast=performance.now();try{hub.send({type:'broadcast',event:'state',payload:hubData})}catch(e){}},Math.max(0,125-(performance.now()-hubLast)));
     return;
   }
-  try{hub.send({type:'broadcast',event:ev,payload:d})}catch(e){}
+  try{tgt.send({type:'broadcast',event:ev,payload:d})}catch(e){}
 }
 function startHub(){
   if(!(SUPABASE_URL&&SUPABASE_KEY))return;
@@ -1393,16 +1402,27 @@ function startHub(){
   try{
     const sb=getSB();if(!sb){hubState='error';hubErr='library missing';return}
     try{if(SECURE&&sb.realtime&&sb.realtime.setAuth)sb.realtime.setAuth()}catch(e){}
-    const ch=sb.channel('vo-'+APP_ID+'-'+ROOM,{config:{private:SECURE,broadcast:{self:false},presence:{key:UID}}});
-    ['state','emote','bye','chat','rtc','knock','knockr','kick','cfg'].forEach(k=>ch.on('broadcast',{event:k},m=>{if(m&&m.payload)HANDLERS[k](m.payload)}));
+    /* the office channel: everybody (members and guests) */
+    const ch=sb.channel('vo-w-'+APP_ID+'-'+ROOM,{config:{private:SECURE,broadcast:{self:false},presence:{key:UID}}});
+    ['state','emote','bye','rtc','knock','knockr','kick'].forEach(k=>ch.on('broadcast',{event:k},m=>{if(m&&m.payload)HANDLERS[k](m.payload)}));
+    ch.on('broadcast',{event:'chat'},m=>{if(m&&m.payload&&(!SECURE||m.payload.scope==='near'))HANDLERS.chat(m.payload)});   /* with accounts only "nearby" chat may travel here */
     ch.on('presence',{event:'sync'},()=>{hubUsers=Object.keys(ch.presenceState()).length});
     ch.on('presence',{event:'leave'},e=>{if(e&&e.key&&e.key!==UID)onBye({u:e.key})});
     ch.subscribe(st=>{
       if(st==='SUBSCRIBED'){hubState='connected';hubErr='';ch.track({u:UID});lastSent=''}
-      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){hubState='error';hubErr=st==='TIMED_OUT'?'timed out, check URL and key':(SECURE?'rejected: is your account approved, and did you run supabase-setup.sql?':'rejected, check URL and key')}
+      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){hubState='error';hubErr=st==='TIMED_OUT'?'timed out, check URL and key':(SECURE?'rejected: is your account active, and did you run supabase-setup.sql?':'rejected, check URL and key')}
       else if(st==='CLOSED'){hubState='connecting'}
     });
-    const rc=sb.channel('vo-rtt-'+UID,{config:{private:SECURE,broadcast:{ack:true,self:false}}});
+    /* the team channel: team chat, announcements and settings changes. Never opened for guests */
+    if(SECURE&&!isGuest()){
+      const tc=sb.channel('vo-c-'+APP_ID+'-'+ROOM,{config:{private:true,broadcast:{self:false}}});
+      tc.on('broadcast',{event:'chat'},m=>{if(m&&m.payload&&m.payload.scope!=='near')HANDLERS.chat(m.payload)});
+      tc.on('broadcast',{event:'cfg'},m=>HANDLERS.cfg(m&&m.payload));
+      tc.on('broadcast',{event:'kick'},m=>{if(m&&m.payload)HANDLERS.kick(m.payload)});
+      tc.subscribe(st=>{if(st==='SUBSCRIBED')teamErr='';else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')teamErr='the team chat channel was rejected (is your account approved?)'});
+      teamHub=tc;
+    }
+    const rc=sb.channel('vo-r-'+UID,{config:{private:SECURE,broadcast:{ack:true,self:false}}});
     rc.subscribe(st=>{if(st==='SUBSCRIBED'){const ping=()=>{const t0=performance.now();try{rc.send({type:'broadcast',event:'p',payload:{}}).then(r=>{if(r==='ok')hubRtt=Math.round(performance.now()-t0)}).catch(()=>{})}catch(e){}};ping();setInterval(ping,5000)}});
     hub=ch;
     sendFns.push({state:d=>hubSend('state',d),emote:d=>hubSend('emote',d),bye:d=>hubSend('bye',d),chat:d=>hubSend('chat',d)});
@@ -1416,7 +1436,7 @@ function updateDiag(){
   el.hidden=!(diagOpen||auto);if(el.hidden)return;
   const links=Object.keys(peerCnt).map(k=>k+' '+peerCnt[k]).join(', ')||'none loaded';
   const hubTxt='Settings: '+settingsText()+'. '+((SUPABASE_URL&&SUPABASE_KEY)?('Hub: '+hubState+(hubErr?' ('+hubErr+')':'')+(hubState==='connected'?', '+hubUsers+' in the office':'')+'. '):'Hub: not set up (add SUPABASE_URL and SUPABASE_KEY in config.js). ');
-  el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed. Speed: hub delay '+(hubRtt?hubRtt+' ms':'not measured')+', screen '+fps+' frames per second. Tap this box to close it.';
+  el.textContent=hubTxt+((window.__p2pErrs&&window.__p2pErrs.length)?'Problem: '+window.__p2pErrs.join('; ')+'. ':'')+(peers?peers+' teammate(s) here, direct voice/video links '+direct+' of '+peers+'. TURN: '+(hasTurn()?'on':'not set')+(turnNote?' ('+turnNote+')':'')+'. ':'Looking for teammates... ')+'Office ID '+hash4(APP_ID)+', room '+ROOM+'. Links by network: '+links+'. Everyone must see the same Office ID and room. If teammates on other networks never show up, their network may be blocking direct connections and a TURN server is needed. '+(teamErr?' Team chat: '+teamErr+'.':'')+' Speed: hub delay '+(hubRtt?hubRtt+' ms':'not measured')+', screen '+fps+' frames per second. Tap this box to close it.';
 }
 $('cnt').onclick=()=>{diagOpen=!diagOpen;diagDismissed=false;updateDiag()};
 $('diag').onclick=()=>{diagOpen=false;diagDismissed=true;updateDiag()};
@@ -1481,6 +1501,7 @@ setInterval(()=>{$('musicBtn').style.color=Music.audible?'var(--accent)':''},500
 if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))$('shareBtn').hidden=true;
 async function toggleShare(){
   if(myShare.stream){stopShare();return}
+  if(isGuest()){say('Guests cannot share their screen');return}
   if(!meshOn()){say('Screen sharing needs the connection hub (Supabase) to be connected');return}
   try{
     const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:false});
@@ -1501,7 +1522,7 @@ $('svClose').onclick=()=>{const cur=[...watching].find(u=>screens[u]);if(cur){di
 $('svFull').onclick=()=>{const v=$('svVideo');if(v.requestFullscreen)v.requestFullscreen().catch(()=>{})};
 let bannerKey='';
 function updateScreens(){
-  const sharers=npcs.filter(n=>n.scid);
+  const sharers=isGuest()?[]:npcs.filter(n=>n.scid);
   sharers.forEach(n=>{if(!watching.has(n.id)&&!dismissed.has(n.id)&&nearList.includes(n))startWatch(n.id)});
   [...watching].forEach(u=>{const n=npcs.find(q=>q.id===u);if(!n||!n.scid){watching.delete(u);delete screens[u]}});
   [...dismissed].forEach(u=>{const n=npcs.find(q=>q.id===u);if(!n||!n.scid)dismissed.delete(u)});
@@ -1524,6 +1545,7 @@ $('uiOp').oninput=()=>setUiOpacity(+$('uiOp').value);
 /* ---------- Accounts (secure mode), admin, directory, knock, status ---------- */
 let AUTH={user:null,profile:null,mode:'signin'},TEAMLIST=[],histLoading=false,lookT=null,adPeople=[],cfgT=0;
 const isAdmin=()=>!!(AUTH.profile&&AUTH.profile.role==='admin'&&AUTH.profile.approved);
+const isGuest=()=>!!(AUTH.profile&&AUTH.profile.role==='guest');
 function getSB(){
   if(SB)return SB;
   if(!(SUPABASE_URL&&SUPABASE_KEY)||typeof window.__sb!=='function')return null;
@@ -1532,9 +1554,12 @@ function getSB(){
 const authMsg=(t,err)=>{const e=$('auMsg');e.textContent=t||'';e.className=err?'err':''};
 function authView(v,msg){
   $('auth').hidden=false;AUTH.mode=v;$('auForm').hidden=true;$('auPending').hidden=true;
-  if(v==='signin'||v==='signup'){
-    $('auForm').hidden=false;$('auTitle').textContent=v==='signin'?'Sign in':'Create your account';$('auName').hidden=v!=='signup';
-    $('auGo').textContent=v==='signin'?'Sign in':'Create account';$('auSwitch').textContent=v==='signin'?'New here? Create an account':'I already have an account';authMsg(msg||'',!!msg)
+  if(v==='signin'||v==='signup'||v==='guest'){
+    $('auForm').hidden=false;$('auCreds').hidden=v==='guest';$('auName').hidden=v==='signin';$('auGuest').hidden=v==='guest';
+    $('auTitle').textContent=v==='signin'?'Sign in':v==='signup'?'Create your account':'Join as a guest';
+    $('auSub').textContent=v==='guest'?'Guests can walk around and talk to people nearby. Team chat, files and desks stay private to the team.':'Use your work email. New here? Create an account and an admin will approve you.';
+    $('auGo').textContent=v==='signin'?'Sign in':v==='signup'?'Create account':'Enter as a guest';
+    $('auSwitch').textContent=v==='signin'?'New here? Create an account':v==='signup'?'I already have an account':'I have an account';authMsg(msg||'',!!msg)
   }else if(v==='pending'){$('auPending').hidden=false;$('auTitle').textContent='Waiting for approval';$('auPendText').textContent='Your account is waiting for an admin to approve it. You will get in as soon as that happens.'}
   else if(v==='error'){$('auPending').hidden=false;$('auTitle').textContent='Something is not ready';$('auPendText').textContent=msg}
   else $('auTitle').textContent='Loading...';
@@ -1553,13 +1578,21 @@ async function afterSession(session){
   if(r.error){authView('error','The database is not ready ('+r.error.message+'). Run supabase-setup.sql in the Supabase SQL Editor, then refresh.');return}
   if(!r.data){authView('error','Your profile was not created. Run supabase-setup.sql, then sign out and sign in again.');return}
   AUTH.profile=r.data;
-  if(!r.data.approved){authView('pending');clearInterval(pendT);pendT=setInterval(checkApproval,8000);return}
+  if(!r.data.approved){if(r.data.role==='guest'){authView('error','Your guest access was removed by an admin.');return}authView('pending');clearInterval(pendT);pendT=setInterval(checkApproval,8000);return}
   clearInterval(pendT);await enterApproved();
 }
 let pendT=null;
 async function checkApproval(){const sb=getSB(),{data}=await sb.auth.getSession();if(data&&data.session)await afterSession(data.session);else authView('signin')}
 async function authSubmit(){
-  const sb=getSB(),email=$('auE').value.trim(),pw=$('auP').value;
+  const sb=getSB();
+  if(AUTH.mode==='guest'){
+    const name=$('auN').value.trim().slice(0,20);if(!name){authMsg('Please type your name',true);return}
+    authMsg('Please wait...');
+    const g=await sb.auth.signInAnonymously({options:{data:{name}}});
+    if(g.error){const m=String(g.error.message||'');authMsg(/database error|turned off/i.test(m)?'Guests are not allowed right now. Ask your admin.':/sign-ins are disabled|anonymous_provider_disabled|not enabled|provider/i.test(m)?'Guest access is not switched on in Supabase yet (Authentication, Sign In / Providers, Allow anonymous sign-ins)':m,true);return}
+    await afterSession(g.data.session);return;
+  }
+  const email=$('auE').value.trim(),pw=$('auP').value;
   if(!email||pw.length<6){authMsg('Enter your email and a password of at least 6 characters',true);return}
   authMsg('Please wait...');
   if(AUTH.mode==='signup'){
@@ -1599,9 +1632,14 @@ async function enterApproved(){
   const prof=AUTH.profile;me.name=prof.name;$('nm').value=prof.name;
   if(Array.isArray(prof.look)){me.look=cleanLook(prof.look);me.color=TOPC[me.look[6]]}
   $('auth').hidden=true;$('join').style.display='grid';$('stepId').hidden=true;showStep('look');$('back').hidden=true;$('go').textContent='Enter the office';
-  syncOpts();updateAdminUI();startAccessWatch();
+  syncOpts();updateAdminUI();startAccessWatch();if(isGuest())applyGuestMode();else refreshPending();
 }
-function updateAdminUI(){$('adminBtn').hidden=!isAdmin();$('outBtn').hidden=!SECURE;$('annBtn').hidden=!SECURE}
+function applyGuestMode(){
+  document.querySelectorAll('#chat .seg button').forEach(b=>{if(b.dataset.s!=='near')b.hidden=true});
+  scope='near';$('ci').placeholder='Message people nearby';document.querySelectorAll('#chat .seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s==='near')));
+  $('att').hidden=true;$('libBtn').hidden=true;$('shareBtn').hidden=true;
+}
+function updateAdminUI(){$('adminBtn').hidden=!isAdmin();$('outBtn').hidden=!SECURE;$('annBtn').hidden=!SECURE||isGuest();if(isGuest())$('libBtn').hidden=true}
 let accessT=null;
 function startAccessWatch(){clearInterval(accessT);accessT=setInterval(checkAccess,60000)}
 async function checkAccess(){
@@ -1616,7 +1654,7 @@ function scheduleLookSave(){
 }
 /* chat persistence */
 function persist(m){
-  if(!SECURE||!AUTH.user)return;
+  if(!SECURE||!AUTH.user||isGuest())return;
   getSB().from('messages').insert({id:m.id,channel:m.scope==='announce'?'announce':'all',name:m.name,text:m.text||'',file:m.file||null}).then(r=>{if(r&&r.error)say('Message not saved: '+r.error.message)});
 }
 function cleanFile(f){return(f&&typeof f.id==='string'&&/^[\w-]{10,80}$/.test(f.id))?{id:f.id,name:clean(f.name,80).replace(/[\\\/:*?"<>|]/g,'_')||'file',size:Number(f.size)||0,type:clean(f.type,60)}:null}
@@ -1652,14 +1690,14 @@ let peopleKey='';const knockSent={},knockSeen={};let knockT=null;
 const roomName=e=>roomAt(e.x,e.y).n;
 function renderPeople(force){
   if($('popPeople').hidden)return;
-  const list=[{me:true,name:me.name+' (you)',status:me.status,x:me.x,y:me.y,color:me.color,note:me.note}].concat(npcs.filter(n=>n.remote).sort((a,b)=>String(a.name).localeCompare(String(b.name))));
+  const list=[{me:true,name:me.name+(isGuest()?' (guest, you)':' (you)'),status:me.status,x:me.x,y:me.y,color:me.color,note:me.note}].concat(npcs.filter(n=>n.remote).sort((a,b)=>String(a.name).localeCompare(String(b.name))));
   const key=list.map(n=>(n.id||'me')+n.name+n.status+(n.note||'')+roomName(n)).join('|');
   if(!force&&key===peopleKey)return;peopleKey=key;
   const box=$('peopleList');box.textContent='';
   list.forEach(n=>{
     const row=document.createElement('div');row.className='prow';
     const av=document.createElement('div');av.className='av';av.style.background=n.color||'#9aa6b8';av.textContent=(n.name||'?')[0];
-    const mid=document.createElement('div');mid.className='pmid';const nm=document.createElement('b');nm.textContent=n.name;const sub=document.createElement('small');sub.textContent=(n.note?n.note+', ':'')+roomName(n);mid.append(nm,sub);
+    const mid=document.createElement('div');mid.className='pmid';const nm=document.createElement('b');nm.textContent=n.name+(n.guest?' (guest)':'');const sub=document.createElement('small');sub.textContent=(n.note?n.note+', ':'')+roomName(n);mid.append(nm,sub);
     const dot=document.createElement('i');dot.className='dot';dot.style.background=stCol(n.status);row.append(av,mid,dot);
     if(!n.me){const k=document.createElement('button');k.type='button';k.textContent='Knock';k.onclick=()=>knock(n.id);const g=document.createElement('button');g.type='button';g.textContent='Go';g.onclick=()=>goTo(n.id);row.append(k,g)}
     box.appendChild(row)});
@@ -1705,31 +1743,47 @@ async function loadAdmin(){
   const [pr,st]=await Promise.all([sb.from('profiles').select('*').order('created_at',{ascending:true}),sb.from('office_settings').select('data').eq('id',1).maybeSingle()]);
   if(pr.error){adMsg(pr.error.message,true);return}
   adPeople=pr.data||[];const box=$('adPeople');box.textContent='';
-  adPeople.slice().sort((a,b)=>(a.approved-b.approved)||String(a.created_at).localeCompare(String(b.created_at))).forEach(q=>box.appendChild(adminRow(q)));
-  const d=(st.data&&st.data.data)||{};$('adTurn').value=d.TURN_API_URL||'';$('adDrive').value=d.DRIVE_URL||'';$('adCode').value=d.TEAM_CODE||'';
+  adPeople.slice().sort((a,b)=>(a.approved-b.approved)||((a.role==='guest')-(b.role==='guest'))||String(a.created_at).localeCompare(String(b.created_at))).forEach(q=>box.appendChild(adminRow(q)));
+  const d=(st.data&&st.data.data)||{};$('adGuests').checked=d.guests_enabled!==false;$('adTurn').value=d.TURN_API_URL||'';$('adDrive').value=d.DRIVE_URL||'';$('adCode').value=d.TEAM_CODE||'';
 }
 function adminRow(p){
   const self=AUTH.user&&p.id===AUTH.user.id,row=document.createElement('div');row.className='arow'+(p.approved?'':' pend');
   const nm=document.createElement('input');nm.className='fld';nm.value=p.name;nm.maxLength=20;nm.setAttribute('aria-label','Name');
   const em=document.createElement('small');em.textContent=p.email;
-  const role=document.createElement('select');role.setAttribute('aria-label','Role');['member','admin'].forEach(r=>role.add(new Option(r,r)));role.value=p.role;
+  const role=document.createElement('select');role.setAttribute('aria-label','Role');['member','admin','guest'].forEach(r=>role.add(new Option(r,r)));role.value=p.role;
   const desk=document.createElement('select');desk.setAttribute('aria-label','Desk');desk.add(new Option('No desk',''));
   for(let i=0;i<12;i++){const o=adPeople.find(q=>q.desk===i&&q.id!==p.id);desk.add(new Option('Desk '+(i+1)+(o?' ('+o.name+')':''),String(i)))}desk.value=p.desk==null?'':String(p.desk);
   const ap=document.createElement('input');ap.type='checkbox';ap.checked=p.approved;ap.setAttribute('aria-label','Approved');const lb=document.createElement('label');lb.append(ap,'Approved');
   if(self){role.disabled=true;ap.disabled=true}
+  if(p.role==='guest'){role.disabled=true;desk.disabled=true;em.textContent='Guest (no account)';lb.lastChild.textContent='Allowed'}
   const save=async(patch,okmsg)=>{
     const r=await getSB().from('profiles').update(patch).eq('id',p.id);
     if(r.error){adMsg(/unique|duplicate/i.test(r.error.message)?'That desk already belongs to someone else':r.error.message,true);await loadAdmin();return}
-    adMsg(okmsg||'Saved');hubSend('cfg',{});refreshCentral();if(patch.approved===false)hubSend('kick',{to:p.id});
+    adMsg(okmsg||'Saved');hubSend('cfg',{});refreshCentral();refreshPending();if(patch.approved===false)hubSend('kick',{to:p.id});
   };
   nm.onchange=()=>save({name:nm.value.trim().slice(0,20)||p.name});role.onchange=()=>save({role:role.value});
   desk.onchange=()=>save({desk:desk.value===''?null:+desk.value});ap.onchange=()=>save({approved:ap.checked},ap.checked?'Approved':'Access removed');
   row.append(nm,em,role,desk,lb);return row;
 }
+async function mergeSettings(patch){
+  const sb=getSB(),cur=await sb.from('office_settings').select('data').eq('id',1).maybeSingle();
+  if(cur.error)return cur;
+  return sb.from('office_settings').update({data:Object.assign({},(cur.data&&cur.data.data)||{},patch),updated_at:new Date().toISOString()}).eq('id',1);
+}
+$('adGuests').onchange=async()=>{const r=await mergeSettings({guests_enabled:$('adGuests').checked});if(r.error){adMsg(r.error.message,true);return}adMsg($('adGuests').checked?'Guests are allowed':'Guests are switched off. New guests cannot enter')};
+let pendCount=0;
+async function refreshPending(){
+  if(!isAdmin())return;
+  const r=await getSB().from('profiles').select('id,role').eq('approved',false);if(r.error)return;
+  const n=(r.data||[]).filter(x=>x.role!=='guest').length;
+  if(n>pendCount)say(n+(n===1?' person is':' people are')+' waiting for your approval (settings, then Admin panel)');
+  pendCount=n;$('pendBadge').hidden=!n;$('pendBadge').textContent=String(n);$('adminBtn').textContent='Admin panel'+(n?' ('+n+' waiting)':'');
+}
+setInterval(refreshPending,30000);
 $('adSave').onclick=async()=>{
   const t=$('adTurn').value.trim(),d=$('adDrive').value.trim(),c=$('adCode').value;
   if((t&&!/^https:\/\/\S+$/.test(t))||(d&&!/^https:\/\/\S+$/.test(d))){adMsg('Links must start with https://',true);return}
-  const r=await getSB().from('office_settings').update({data:{TURN_API_URL:t,DRIVE_URL:d,TEAM_CODE:c},updated_at:new Date().toISOString()}).eq('id',1);
+  const r=await mergeSettings({TURN_API_URL:t,DRIVE_URL:d,TEAM_CODE:c});
   if(r.error){adMsg(r.error.message,true);return}adMsg('Settings saved for everyone');hubSend('cfg',{});refreshCentral();
 };
 $('adAnnGo').onclick=()=>{
@@ -1742,6 +1796,7 @@ $('outBtn').onclick=async()=>{try{await getSB().auth.signOut()}catch(e){}locatio
 $('avBtn').onclick=()=>{POPS.forEach(q=>{$(q).hidden=true});openEditor()};
 /* sign-in screen wiring */
 $('auGo').onclick=authSubmit;$('auSwitch').onclick=()=>authView(AUTH.mode==='signin'?'signup':'signin');
+$('auGuest').onclick=()=>authView('guest');
 $('auCheck').onclick=checkApproval;$('auOut').onclick=async()=>{try{await getSB().auth.signOut()}catch(e){}location.reload()};
 $('auSetup').onclick=()=>openSetup();
 ['auE','auP','auN'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')authSubmit()}));
@@ -1753,7 +1808,7 @@ function updateIa(dt){
   let b=null,bd=1e9;
   for(const o of furn){if(!o.msg)continue;const d=Math.hypot(o.x+o.w/2-me.x,o.y+o.h/2-(me.y-8))-Math.max(o.w,o.h)/2;if(d<bd){bd=d;b=o}}
   iaObj=bd<52?b:null;
-  deskNear=-1;if(me.sit<0){let dd=46;SEATS.forEach((sp,c)=>{if(occupied(c))return;const dist=Math.hypot(sp.x-me.x,sp.y-me.y);if(dist<dd){dd=dist;deskNear=c}})}
+  deskNear=-1;if(me.sit<0){let dd=46;SEATS.forEach((sp,c)=>{if(occupied(c)||(isGuest()&&c<MEET0+MSEATS.length))return;const dist=Math.hypot(sp.x-me.x,sp.y-me.y);if(dist<dd){dd=dist;deskNear=c}})}
   if(toastT>0){toastT-=dt;if(toastT>0)return;toastT=0}
   const P=touch?'Tap here to ':'Press E to ';let txt=iaObj?P+'interact':'';if(me.sit>=0)txt=touch?'Tap here or move to stand up':'Press E or move to stand up';else if(deskNear>=0)txt=P+(deskNear>=MEET0+MSEATS.length?'relax here':deskNear>=MEET0?'join the meeting':'sit at '+deskLabel(deskNear));
   ia.className=txt?'on':'';ia.textContent=txt;
